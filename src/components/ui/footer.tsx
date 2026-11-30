@@ -8,7 +8,7 @@ const LINK =
 
 export function Footer({ inquiryHref }: { inquiryHref?: string }) {
   return (
-    <footer className="flex flex-col items-start gap-(--space-sm) bg-paper-2 px-(--space-md) pt-(--space-2xl) pb-(--space-3xl)">
+    <footer className="flex flex-col items-start gap-(--space-sm) bg-paper-2 px-(--space-md) pt-(--space-2xl) pb-(--space-3xl) lg:px-(--space-2xl)">
       <p className="nova-logo text-ink">Nova</p>
       <nav className="flex flex-wrap items-start gap-x-(--space-md)">
         <Link href="/terms" className={LINK}>

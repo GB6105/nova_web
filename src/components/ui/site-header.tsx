@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { buttonClassName } from "./button";
 import { Icon } from "./icon";
 
@@ -6,9 +7,11 @@ import { Icon } from "./icon";
 // 왼쪽 로고·작품 전체 링크, 오른쪽 검색과 로그인(guest) 또는 닉네임(member). 닉네임은 서비스 닉네임만 쓴다.
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
+// guest: login 슬롯에 로그인 동작이 있는 버튼(클라이언트 컴포넌트)을 넘긴다. 없으면 loginHref 링크.
+// member: 마이페이지가 생기기 전에는 accountHref 없이 닉네임만 보인다. trailing에는 로그아웃 같은 버튼을 넘긴다.
 type SiteHeaderProps =
-  | { type?: "guest"; loginHref?: string; searchHref: string }
-  | { type: "member"; nickname: string; accountHref: string; searchHref: string };
+  | { type?: "guest"; login?: ReactNode; loginHref?: string; searchHref: string }
+  | { type: "member"; nickname: string; accountHref?: string; trailing?: ReactNode; searchHref: string };
 
 export function SiteHeader(props: SiteHeaderProps) {
   return (
@@ -31,17 +34,29 @@ export function SiteHeader(props: SiteHeaderProps) {
           <Icon name="search" label="검색" />
         </Link>
         {props.type === "member" ? (
-          <Link
-            href={props.accountHref}
-            className={`inline-flex min-h-(--size-hit) items-center gap-(--space-xs) nova-label text-ink ${FOCUS}`}
-          >
-            <Icon name="user" />
-            {props.nickname}
-          </Link>
+          <>
+            {props.accountHref ? (
+              <Link
+                href={props.accountHref}
+                className={`inline-flex min-h-(--size-hit) items-center gap-(--space-xs) nova-label text-ink ${FOCUS}`}
+              >
+                <Icon name="user" />
+                {props.nickname}
+              </Link>
+            ) : (
+              <span className="inline-flex min-h-(--size-hit) items-center gap-(--space-xs) nova-label text-ink">
+                <Icon name="user" />
+                {props.nickname}
+              </span>
+            )}
+            {props.trailing}
+          </>
         ) : (
-          <Link href={props.loginHref ?? "/"} className={buttonClassName({ variant: "secondary" })}>
-            로그인
-          </Link>
+          (props.login ?? (
+            <Link href={props.loginHref ?? "/"} className={buttonClassName({ variant: "secondary" })}>
+              로그인
+            </Link>
+          ))
         )}
       </div>
     </header>

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { KakaoLoginButton } from "@/components/kakao-login-button";
+import { MobileTopBar } from "@/components/site-chrome";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/paths";
 import { getViewer } from "@/lib/viewer";
@@ -8,15 +9,18 @@ import { OnboardingForm } from "./onboarding-form";
 
 export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (
-    <main className="page-x mx-auto w-full max-w-screen-sm py-8">
-      <h1 className="text-2xl font-bold">가입을 마무리해 주세요</h1>
-      <p className="mt-2 text-[15px] leading-6 text-black/70 dark:text-white/70">
-        서비스에서 쓸 닉네임을 정하고 약관에 동의하면 가입이 끝나요. 카카오 프로필(이름·사진)은 쓰지 않습니다.
-      </p>
-      <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-2xl bg-black/5 dark:bg-white/5" />}>
-        <Onboarding searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <>
+      <MobileTopBar type="back" title="가입 마무리" backHref="/" />
+      <main className="page-x mx-auto w-full max-w-screen-sm py-8">
+        <h1 className="text-2xl font-bold">가입을 마무리해 주세요</h1>
+        <p className="mt-2 text-[15px] leading-6 text-black/70 dark:text-white/70">
+          서비스에서 쓸 닉네임을 정하고 약관에 동의하면 가입이 끝나요. 카카오 프로필(이름·사진)은 쓰지 않습니다.
+        </p>
+        <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-2xl bg-black/5 dark:bg-white/5" />}>
+          <Onboarding searchParams={searchParams} />
+        </Suspense>
+      </main>
+    </>
   );
 }
 

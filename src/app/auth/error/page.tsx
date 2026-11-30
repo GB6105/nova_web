@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { MobileTopBar } from "@/components/site-chrome";
 import { KakaoLoginButton } from "@/components/kakao-login-button";
 import { safeNext } from "@/lib/paths";
 
@@ -14,12 +15,15 @@ type SearchParams = PageProps<"/auth/error">["searchParams"];
 
 export default function AuthErrorPage({ searchParams }: PageProps<"/auth/error">) {
   return (
-    <main className="page-x mx-auto w-full max-w-screen-sm py-10">
-      <h1 className="text-xl font-bold">로그인하지 못했습니다</h1>
-      <Suspense fallback={<div className="mt-3 h-40" />}>
-        <ErrorDetail searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <>
+      <MobileTopBar type="back" title="로그인 오류" backHref="/" />
+      <main className="page-x mx-auto w-full max-w-screen-sm py-10">
+        <h1 className="text-xl font-bold">로그인하지 못했습니다</h1>
+        <Suspense fallback={<div className="mt-3 h-40" />}>
+          <ErrorDetail searchParams={searchParams} />
+        </Suspense>
+      </main>
+    </>
   );
 }
 
@@ -30,13 +34,13 @@ async function ErrorDetail({ searchParams }: { searchParams: SearchParams }) {
   const message = key && Object.hasOwn(REASONS, key) ? REASONS[key] : "잠시 후 다시 시도해 주세요.";
   return (
     <>
-      <p className="mt-3 text-[15px] leading-6 text-black/70 dark:text-white/70">{message}</p>
-      <div className="mt-6 space-y-3">
-        <KakaoLoginButton next={safeNext(next)} label="카카오로 다시 시도" />
-        <Link href="/" className="flex min-h-11 items-center justify-center text-[15px] underline underline-offset-4">
-          처음으로
-        </Link>
-      </div>
+        <p className="mt-3 text-[15px] leading-6 text-black/70 dark:text-white/70">{message}</p>
+        <div className="mt-6 space-y-3">
+          <KakaoLoginButton next={safeNext(next)} label="카카오로 다시 시도" />
+          <Link href="/" className="flex min-h-11 items-center justify-center text-[15px] underline underline-offset-4">
+            처음으로
+          </Link>
+        </div>
     </>
   );
 }

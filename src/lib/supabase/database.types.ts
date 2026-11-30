@@ -77,6 +77,38 @@ export type Database = {
           },
         ]
       }
+      author_profile: {
+        Row: {
+          bio: string
+          id: boolean
+          pen_name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          bio?: string
+          id?: boolean
+          pen_name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          bio?: string
+          id?: boolean
+          pen_name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "author_profile_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       banned_words: {
         Row: {
           word: string
