@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { useId, type ComponentProps } from "react";
+import { cx } from "@/lib/cx";
+import { Icon } from "./icon";
+
+// Figma Checkbox (37:78). checked On/Off, [필수] 표시, '보기' 링크.
+// Figma 설명: 동의 항목. 행 전체가 터치 영역(48). 선택 항목은 기본 Off.
+// 체크 상태는 네이티브 input(peer)의 :checked로 칠한다. 부모가 checked/onChange로 제어할 수 있다.
+type CheckboxProps = Omit<ComponentProps<"input">, "type" | "className" | "children"> & {
+  label: string;
+  required?: boolean;
+  // '보기' 링크(약관 전문). 없으면 링크를 그리지 않는다.
+  viewHref?: string;
+  className?: string;
+};
+
+export function Checkbox({ label, required = false, viewHref, id, className, ...rest }: CheckboxProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  return (
+    <div className={cx("flex min-h-12 items-center gap-(--space-sm)", className)}>
+      <label htmlFor={inputId} className="flex min-h-12 flex-1 cursor-pointer items-center gap-(--space-sm)">
+        <input id={inputId} type="checkbox" required={required} className="peer sr-only" {...rest} />
+        <span
+          aria-hidden
+          className={cx(
+            "grid size-[22px] shrink-0 place-items-center overflow-hidden rounded-[6px] border-[1.5px] border-rule text-accent-ink",
+            "peer-checked:border-accent peer-checked:bg-accent peer-checked:*:visible",
+            "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
+          )}
+        >
+          <Icon name="check" size={18} className="invisible" />
+        </span>
+        {/* 네이티브 required가 "필수"를 읽어 주므로 보이는 표시는 보조 기술에서 숨긴다 */}
+        {required && (
+          <span aria-hidden className="nova-label shrink-0 text-accent">
+            [필수]
+          </span>
+        )}
+        <span className="nova-body flex-1 text-ink">{label}</span>
+      </label>
+      {viewHref && (
+        <Link
+          href={viewHref}
+          aria-label={`${label} 보기`}
+          className="nova-meta inline-flex min-h-(--size-hit) min-w-(--size-hit) shrink-0 items-center justify-end text-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          보기
+        </Link>
+      )}
+    </div>
+  );
+}
