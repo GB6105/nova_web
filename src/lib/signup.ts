@@ -11,11 +11,6 @@ export function prevStep(step: SignupStep): SignupStep | null {
   return ORDER[ORDER.indexOf(step) - 1] ?? null;
 }
 
-// 단계 깊이(history에 쌓인 가입 항목 수): terms 0, nickname 1, mail 2. 가입을 마칠 때 첫 항목까지 돌아가는 데 쓴다.
-export function stepDepth(step: SignupStep): number {
-  return ORDER.indexOf(step);
-}
-
 // 앞으로가기·새로 고침 뒤 history 항목으로 단계를 건너뛰지 못하게 한다: 닉네임 단계는 필수 동의가,
 // 메일 단계는 필수 동의와 닉네임 확인이 끝나 있어야 들어갈 수 있다.
 export function canEnterStep(step: SignupStep, ok: { consents: boolean; nickname: boolean }): boolean {

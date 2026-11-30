@@ -27,8 +27,10 @@ const MESSAGE = "가입했어요. 이어서 읽어요.";
 function NoticeInner() {
   const pathname = usePathname();
   const [shownOn, setShownOn] = useState<string | null>(null);
-  // 마우스를 올렸거나 키보드 초점이 안에 있는 동안에는 자동으로 지우지 않는다.
-  const [paused, setPaused] = useState(false);
+  // 마우스를 올렸거나 키보드 초점이 안에 있는 동안에는 자동으로 지우지 않는다(둘 중 하나라도 참이면 멈춘다).
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
 
   useEffect(() => {
     // StrictMode에서 effect가 두 번 돌아도 플래그를 한 번만 쓰도록, 읽기와 지우기를 타이머 콜백 안에서 한다.
@@ -63,11 +65,11 @@ function NoticeInner() {
         {visible && (
           <div
             className="pointer-events-auto mx-auto max-w-page rounded-md shadow-dialog"
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onFocus={() => setFocused(true)}
             onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
+              if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
             }}
           >
             <Notice
@@ -77,7 +79,8 @@ function NoticeInner() {
                   label="닫기"
                   onClick={() => {
                     setShownOn(null);
-                    setPaused(false);
+                    setHovered(false);
+                    setFocused(false);
                   }}
                 />
               }

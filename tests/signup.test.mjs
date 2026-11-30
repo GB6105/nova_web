@@ -12,7 +12,6 @@ import {
   shouldShowSignupDone,
   SIGNUP_DONE_TTL_MS,
   signupErrorMessage,
-  stepDepth,
   toggleAll,
 } from "../src/lib/signup.ts";
 
@@ -73,8 +72,7 @@ test("가입 완료 플래그: 경로가 맞고 몇 분 안일 때만 보인다"
   assert.equal(shouldShowSignupDone(encodeSignupDone("//evil.com/x", now), "/x", now), false);
 });
 
-test("단계 깊이와 진입 조건", () => {
-  assert.deepEqual(["terms", "nickname", "mail"].map(stepDepth), [0, 1, 2]);
+test("단계 진입 조건", () => {
   const none = { consents: false, nickname: false };
   assert.equal(canEnterStep("terms", none), true);
   assert.equal(canEnterStep("nickname", none), false);

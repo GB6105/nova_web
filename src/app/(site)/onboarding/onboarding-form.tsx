@@ -21,7 +21,6 @@ import {
   encodeSignupDone,
   SIGNUP_DONE_KEY,
   signupErrorMessage,
-  stepDepth,
   toggleAll,
   type Consents,
   type NicknameCheck,
@@ -57,17 +56,24 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
   const focusNicknameOnReturn = useRef(false);
   // 가입에 성공해 첫 history 항목까지 돌아가는 중이면 돌아간 뒤 갈 주소. popstate에서 replace한다.
   const finishTo = useRef<string | null>(null);
+  const finishTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // popstate 핸들러가 최신 입력 상태로 단계 진입을 검사하도록 마지막 값을 ref에 둔다.
   const gate = useRef({ consents: false, nickname: true });
 
   // 단계마다 history 항목을 쌓고 popstate로 단계를 되돌린다. 브라우저·안드로이드 뒤로가기가 가입 화면을 떠나지 않고
   // 이전 단계로 가며, 첫 단계에서 뒤로가기를 누르면 원래대로 화면을 떠난다(입력 상태는 그때 사라진다).
   useEffect(() => {
-    window.history.replaceState({ ...(window.history.state ?? {}), signupStep: "terms" }, "", window.location.href);
+    // history 항목마다 signupIndex(가입 항목 순번)를 저장한다. 새로 고침해도 기존 순번을 유지해, 가입을 마칠 때 실제로 쌓인
+    // 항목 수만큼만 돌아가게 한다.
+    const state = window.history.state ?? {};
+    window.history.replaceState({ ...state, signupStep: "terms", signupIndex: state.signupIndex ?? 0 }, "", window.location.href);
     function onPopState(event: PopStateEvent) {
       // 가입 성공 뒤 첫 항목까지 돌아왔다: 그 항목을 next로 바꿔 history가 [이전 화면, next]만 남게 한다.
       if (finishTo.current) {
-        window.location.replace(finishTo.current);
+        const to = finishTo.current;
+        finishTo.current = null; // 폴백 타이머가 한 번 더 replace하지 않게 한다
+        clearTimeout(finishTimer.current);
+        window.location.replace(to);
         return;
       }
       const target = event.state?.signupStep;
@@ -147,7 +153,8 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
     const target = nextStep(step);
     if (target) {
       setFormError(null);
-      window.history.pushState({ ...(window.history.state ?? {}), signupStep: target }, "", window.location.href);
+      const index = (window.history.state?.signupIndex ?? 0) + 1;
+      window.history.pushState({ ...(window.history.state ?? {}), signupStep: target, signupIndex: index }, "", window.location.href);
       setStep(target);
     }
   }
@@ -209,12 +216,14 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
     }
     // 새 세션 상태로 서버 화면을 다시 그리도록 전체 이동한다. 단계마다 쌓은 history 항목이 남으면 뒤로가기가
     // 서버 redirect로 다시 next가 되므로, 첫 가입 항목까지 돌아간 뒤 그 항목을 next로 바꾼다(history: [이전 화면, next]).
-    const depth = stepDepth(step);
+    const depth: number = window.history.state?.signupIndex ?? 0;
     if (depth > 0) {
       finishTo.current = next;
       window.history.go(-depth);
-      // popstate가 오지 않는 예외 상황에서도 이동은 끝낸다.
-      setTimeout(() => window.location.replace(next), 1500);
+      // popstate가 오지 않는 예외 상황에서도 이동은 끝낸다(popstate가 처리했으면 finishTo가 비어 실행하지 않는다).
+      finishTimer.current = setTimeout(() => {
+        if (finishTo.current) window.location.replace(next);
+      }, 1500);
     } else {
       window.location.replace(next);
     }
