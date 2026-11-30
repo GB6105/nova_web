@@ -18,7 +18,7 @@ type ReaderNavBarProps = {
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function Count({ icon, href, children }: { icon: IconName; href?: string; children: React.ReactNode }) {
+function Count({ icon, href, label, children }: { icon: IconName; href?: string; label?: string; children: React.ReactNode }) {
   const cls = cx("flex min-h-(--size-hit) w-18 items-center gap-(--space-2xs) text-ink", FOCUS);
   const inner = (
     <>
@@ -27,16 +27,18 @@ function Count({ icon, href, children }: { icon: IconName; href?: string; childr
     </>
   );
   return href ? (
-    <Link href={href} className={cls}>
+    <Link href={href} aria-label={label} className={cls}>
       {inner}
     </Link>
   ) : (
-    <span className={cls}>{inner}</span>
+    <span aria-label={label} className={cls}>
+      {inner}
+    </span>
   );
 }
 
 function NavButton({ icon, label, href }: { icon: IconName; label: string; href?: string }) {
-  const base = "inline-flex size-12 items-center justify-center rounded-full border border-rule";
+  const base = "inline-flex size-(--size-control) items-center justify-center rounded-full border border-rule";
   if (href) {
     return (
       <Link href={href} aria-label={label} className={cx(base, "text-ink", FOCUS)}>
@@ -71,7 +73,7 @@ export function ReaderNavBar({
     >
       <div className="flex items-center justify-between py-(--space-sm)">
         <div className="flex items-center">
-          <Count icon="chat" href={commentsHref}>
+          <Count icon="chat" href={commentsHref} label={`댓글 ${commentCount}개`}>
             {commentCount}
           </Count>
           <Count icon="star" href={ratingHref}>

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "컴포넌트", robots: { index: fals
 export default function ComponentsCatalogPage() {
   if (process.env.VERCEL_ENV === "production") notFound();
   return (
-    <main className="mx-auto flex w-full max-w-[1040px] flex-col gap-(--space-3xl) py-(--space-2xl) page-x">
+    <main className="mx-auto flex w-full max-w-page flex-col gap-(--space-3xl) py-(--space-2xl) page-x">
       <FoundationSection />
       <NavigationSection />
       <FormsContentSection />

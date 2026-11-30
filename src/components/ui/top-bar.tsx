@@ -1,50 +1,41 @@
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
-import { Icon } from "./icon";
+import { IconLink } from "./icon-button";
 
 // Figma TopBar (37:24). Type=Home(로고 + 검색·메뉴) / Back(뒤로 + 화면 제목 + 선택적 더보기). 높이 56.
-const HIT =
-  "inline-flex size-(--size-hit) shrink-0 items-center justify-center text-ink " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+// 메뉴·더보기 버튼은 슬롯(menu·action)으로 받는다. 서버 컴포넌트 화면에서도 클라이언트 버튼을 끼울 수 있다
+// (예: <IconButton icon="menu" label="메뉴" onClick=… />). 슬롯이 없으면 그 자리를 그리지 않는다.
+// 좌우는 노치(가로 모드) safe-area만큼 더 띄운다. 화면 위에 고정할 때는 감싸는 쪽이 safe-top을 준다.
 const BAR = "flex h-14 items-center border-b border-rule bg-paper";
 
-type ButtonRest = Pick<ComponentProps<"button">, "onClick">;
-
 type TopBarProps =
-  | ({ type?: "home"; searchHref: string; onMenuClick?: ButtonRest["onClick"] })
-  | ({ type: "back"; title: string; backHref: string; onMoreClick?: ButtonRest["onClick"]; more?: boolean });
+  | { type?: "home"; searchHref: string; menu?: ReactNode }
+  | { type: "back"; title: string; backHref: string; action?: ReactNode };
 
 export function TopBar(props: TopBarProps) {
   if (props.type === "back") {
-    const { title, backHref, more = false, onMoreClick } = props;
+    const { title, backHref, action } = props;
     return (
-      <header className={cx(BAR, "px-(--space-2xs)")}>
-        <Link href={backHref} className={HIT}>
-          <Icon name="back" label="뒤로" />
-        </Link>
+      <header className={cx(BAR, "safe-x-2xs")}>
+        <IconLink href={backHref} icon="back" label="뒤로" />
         <h1 className="nova-item min-w-0 flex-1 truncate text-ink">{title}</h1>
-        {more && (
-          <button type="button" className={HIT} onClick={onMoreClick}>
-            <Icon name="more" label="더보기" />
-          </button>
-        )}
+        {action}
       </header>
     );
   }
-  const { searchHref, onMenuClick } = props;
+  const { searchHref, menu } = props;
   return (
-    <header className={cx(BAR, "justify-between pr-(--space-2xs) pl-(--space-md)")}>
-      <Link href="/" className="nova-logo inline-flex min-h-(--size-hit) items-center text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <header className={cx(BAR, "safe-l-md safe-r-2xs justify-between")}>
+      <Link
+        href="/"
+        className="nova-logo inline-flex min-h-(--size-hit) items-center text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
         Nova
       </Link>
       <div className="flex items-start">
-        <Link href={searchHref} className={HIT}>
-          <Icon name="search" label="검색" />
-        </Link>
-        <button type="button" className={HIT} onClick={onMenuClick}>
-          <Icon name="menu" label="메뉴" />
-        </button>
+        <IconLink href={searchHref} icon="search" label="검색" />
+        {menu}
       </div>
     </header>
   );

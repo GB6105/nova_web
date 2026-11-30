@@ -26,7 +26,7 @@ export function WorkCard({ type = "feature", coverUrl, title, logline, meta, hre
       {coverUrl && (
         // 원격 이미지 주소가 아직 정해지지 않아 next/image 대신 img를 쓴다.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={coverUrl} alt="" className="size-full object-cover" />
+        <img src={coverUrl} alt="" loading="lazy" className="size-full object-cover" />
       )}
     </span>
   );

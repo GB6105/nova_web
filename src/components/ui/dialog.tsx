@@ -5,7 +5,9 @@ import { Button } from "./button";
 
 // Figma Dialog (39:190). 확인 대화상자(탈퇴, 삭제 등 되돌릴 수 없는 행동). 버튼 라벨은 prop으로 바꾼다.
 // 네이티브 <dialog>.showModal()을 써서 포커스 가두기·Esc 닫기를 브라우저에 맡긴다.
-// open은 부모가 쥐고, Esc 등으로 닫히면 onClose가 불린다. 부모는 onClose·onCancel·onConfirm에서 open을 false로 바꾼다.
+// open은 부모가 쥐고, Esc 등으로 브라우저가 직접 닫았을 때만 onClose가 불린다(open이 아직 true인 경우).
+// 부모가 open을 false로 바꿔 닫으면 close 이벤트가 나도 onClose를 다시 부르지 않는다.
+// 부모는 onClose·onCancel·onConfirm에서 open을 false로 바꾼다.
 type DialogProps = {
   open: boolean;
   onClose: () => void;
@@ -32,7 +34,9 @@ export function Dialog({ open, onClose, title, body, cancel = "취소", confirm 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      onClose={() => {
+        if (open) onClose();
+      }}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
       className="m-auto w-[calc(100%-2*var(--space-md))] max-w-78 flex-col gap-(--space-sm) rounded-lg bg-paper px-(--space-xl) pt-(--space-xl) pb-(--space-lg) text-ink shadow-dialog backdrop:bg-scrim/60 open:flex"

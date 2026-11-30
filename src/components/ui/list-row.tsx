@@ -11,7 +11,7 @@ type ListRowProps = {
   href?: string;
 };
 
-export function ListRow({ label, value, chevron = true, href }: ListRowProps) {
+export function ListRow({ label, value, href, chevron = Boolean(href) }: ListRowProps) {
   const cls = cx(
     "flex h-14 items-center gap-(--space-xs) border-b border-rule",
     href && "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",

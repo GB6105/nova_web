@@ -12,7 +12,6 @@ type EmptyStateProps = {
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
     <div className="flex w-full flex-col items-center gap-(--space-sm) px-(--space-md) py-(--space-2xl) text-center">
-      {/* Figma 아이콘은 32px, Icon은 20·24만 지원하므로 크기를 덮어쓴다 */}
       <Icon name="book" size={32} className="text-ink-2" />
       <p className="nova-item text-ink">{title}</p>
       <p className="nova-meta text-ink-2">{description}</p>

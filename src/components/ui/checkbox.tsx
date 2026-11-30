@@ -31,12 +31,18 @@ export function Checkbox({ label, required = false, viewHref, id, className, ...
         >
           <Icon name="check" size={18} className="invisible" />
         </span>
-        {required && <span className="nova-label shrink-0 text-accent">[필수]</span>}
+        {/* 네이티브 required가 "필수"를 읽어 주므로 보이는 표시는 보조 기술에서 숨긴다 */}
+        {required && (
+          <span aria-hidden className="nova-label shrink-0 text-accent">
+            [필수]
+          </span>
+        )}
         <span className="nova-body flex-1 text-ink">{label}</span>
       </label>
       {viewHref && (
         <Link
           href={viewHref}
+          aria-label={`${label} 보기`}
           className="nova-meta inline-flex min-h-(--size-hit) min-w-(--size-hit) shrink-0 items-center justify-end text-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           보기

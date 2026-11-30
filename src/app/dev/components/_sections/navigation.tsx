@@ -1,5 +1,6 @@
 import { Footer } from "@/components/ui/footer";
 import { ICON_NAMES, Icon, type IconName } from "@/components/ui/icon";
+import { IconButton } from "@/components/ui/icon-button";
 import { ListRow } from "@/components/ui/list-row";
 import { ReaderTopBar } from "@/components/ui/reader-top-bar";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -49,19 +50,19 @@ export function NavigationSection() {
 
       <CatalogItem name="TopBar (home / back / back + 더보기)" node="37:24">
         <div className="w-90 max-w-full">
-          <TopBar searchHref="/works" />
+          <TopBar searchHref="/works" menu={<IconButton icon="menu" label="메뉴" />} />
         </div>
         <div className="w-90 max-w-full">
           <TopBar type="back" title="화면 제목" backHref="/" />
         </div>
         <div className="w-90 max-w-full">
-          <TopBar type="back" title="화면 제목" backHref="/" more />
+          <TopBar type="back" title="화면 제목" backHref="/" action={<IconButton icon="more" label="더보기" />} />
         </div>
       </CatalogItem>
 
       <CatalogItem name="ReaderTopBar" node="37:25">
         <div className="w-90 max-w-full">
-          <ReaderTopBar work="작품 제목" episode="회차 제목" backHref="/" />
+          <ReaderTopBar work="작품 제목" episode="회차 제목" backHref="/" settings={<IconButton icon="sliders" label="읽기 설정" />} />
         </div>
       </CatalogItem>
 

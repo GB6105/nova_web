@@ -20,12 +20,14 @@ export function FeedbackAdminSection() {
   return (
     <>
       <CatalogSection title="피드백">
-        <CatalogItem name="CommentItem default / best / author / deleted" node="39:144">
+        <CatalogItem name="CommentItem default / best / author / author+best / deleted / hidden" node="39:144">
           <div className="flex w-full max-w-82 flex-col gap-(--space-sm)">
             <CommentItem nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={0} />
-            <CommentItem type="best" nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={12} liked />
-            <CommentItem type="author" nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={0} />
-            <CommentItem type="deleted" />
+            <CommentItem best nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={12} liked />
+            <CommentItem author nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={0} />
+            <CommentItem author best nickname="닉네임" date="11월 30일" body="작가 원댓글이 베스트" likeCount={15} />
+            <CommentItem state="deleted" />
+            <CommentItem state="hidden" />
           </div>
         </CatalogItem>
         <CatalogItem name="CommentItem mine + 수정됨" node="39:144 (mine)">
@@ -35,7 +37,7 @@ export function FeedbackAdminSection() {
         </CatalogItem>
         <CatalogItem name="RatingInput value 0 / 4" node="39:177">
           <RatingInput />
-          <RatingInput value={4} />
+          <RatingInput defaultValue={4} />
         </CatalogItem>
         <CatalogItem name="Notice" node="39:178">
           <div className="w-full max-w-82">

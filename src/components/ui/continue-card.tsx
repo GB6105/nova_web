@@ -11,7 +11,7 @@ type ContinueCardProps = {
 };
 
 export function ContinueCard({ title, progress, coverUrl, href, className }: ContinueCardProps) {
-  const pct = Math.min(100, Math.max(0, Math.round(progress)));
+  const pct = Number.isFinite(progress) ? Math.min(100, Math.max(0, Math.round(progress))) : 0;
   const cls = cx(
     "flex items-center gap-(--space-sm) rounded-lg bg-paper-2 py-(--space-sm) pr-(--space-md) pl-(--space-sm)",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -23,7 +23,7 @@ export function ContinueCard({ title, progress, coverUrl, href, className }: Con
         {coverUrl && (
           // 원격 이미지 주소가 아직 정해지지 않아 next/image 대신 img를 쓴다.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={coverUrl} alt="" className="size-full object-cover" />
+          <img src={coverUrl} alt="" loading="lazy" className="size-full object-cover" />
         )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">

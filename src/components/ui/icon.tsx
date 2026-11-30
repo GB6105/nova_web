@@ -4,6 +4,7 @@ import { cx } from "@/lib/cx";
 // Figma 00 디자인 시스템 Icon/* (36:3~36:78). SVG 원본은 public/icons/<name>.svg에 그대로 둔다.
 // Figma 설명: "24px 아이콘. 색은 인스턴스에서 color 변수로 덮어쓴다." → SVG를 CSS mask로 쓰고
 // 색은 currentColor(bg-current)로 칠한다. 아이콘 색은 감싼 요소의 text-* 토큰을 따른다.
+// forced-color-adjust-none: 고대비 모드에서 배경이 Canvas로 덮이지 않고 상속된 시스템 글자색으로 그려진다.
 export const ICON_NAMES = [
   "search", "menu", "back", "close", "share", "lock", "star", "star-fill", "heart", "heart-fill",
   "chat", "sliders", "chevron-down", "chevron-right", "check", "plus", "upload", "bell", "user",
@@ -39,7 +40,7 @@ export function Icon({ name, size = 24, label, className }: IconProps) {
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={cx("inline-block shrink-0 bg-current", SIZE_CLASS[size], className)}
+      className={cx("inline-block shrink-0 bg-current forced-color-adjust-none", SIZE_CLASS[size], className)}
       style={style}
     />
   );

@@ -27,7 +27,10 @@ export function BottomSheet({ open, onClose, label, children }: BottomSheetProps
     <dialog
       ref={ref}
       aria-label={label}
-      onClose={onClose}
+      // 부모가 open을 false로 바꿔 닫은 경우에는 onClose를 다시 부르지 않는다(Esc·뒤로가기만 해당).
+      onClose={() => {
+        if (open) onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
