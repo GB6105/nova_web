@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  applyReplyMention,
+  COMMENT_COUNT_MAX,
   canReadComments,
   canSubmitText,
   commentErrorMessage,
@@ -71,4 +73,20 @@ test("회차 끝 구성과 댓글 읽기 권한", () => {
   assert.equal(canReadComments({ isMember: false, isPrologue: false }), false);
   assert.equal(canReadComments({ isMember: false, isPrologue: true }), true);
   assert.equal(canReadComments({ isMember: true, isPrologue: false }), true);
+});
+
+test("답글 멘션: 초안은 지우지 않는다", () => {
+  assert.equal(applyReplyMention("", "고래"), "@고래 ");
+  assert.equal(applyReplyMention("쓰던 글", "고래"), "@고래 쓰던 글"); // 초안 앞에 붙인다
+  assert.equal(applyReplyMention("@하늘 쓰던 글", "고래"), "@고래 쓰던 글"); // 맨 앞 멘션만 바꾼다
+  assert.equal(applyReplyMention("@고래 쓰던 글", "고래"), "@고래 쓰던 글"); // 같은 멘션은 그대로
+  assert.equal(applyReplyMention("쓰던 글", null), "쓰던 글"); // 원댓글에 답할 때는 초안 그대로
+  assert.equal(applyReplyMention("", null), "");
+  assert.equal(applyReplyMention("@고래", "하늘"), "@하늘 @고래"); // 공백 없는 '@고래'는 멘션으로 보지 않는다
+});
+
+test("더 보기 상한은 PostgREST max_rows(1000)보다 작다", () => {
+  assert.ok(COMMENT_COUNT_MAX < 1000);
+  assert.equal(parseCommentCount("5000"), COMMENT_COUNT_MAX);
+  assert.equal(parseCommentCount("980"), 980);
 });

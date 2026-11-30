@@ -108,10 +108,10 @@ export function CommentItem(props: CommentItemProps) {
         )}
         {mine && (
           <div className="-mr-(--space-xs) ml-auto flex items-center">
-            <button type="button" onClick={onEdit} className={TEXT_BUTTON}>
+            <button type="button" onClick={onEdit} data-comment-action="edit" className={TEXT_BUTTON}>
               수정
             </button>
-            <button type="button" onClick={onDelete} className={TEXT_BUTTON}>
+            <button type="button" onClick={onDelete} data-comment-action="delete" className={TEXT_BUTTON}>
               삭제
             </button>
           </div>

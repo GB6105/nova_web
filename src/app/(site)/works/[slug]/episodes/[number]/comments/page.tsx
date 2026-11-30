@@ -7,16 +7,24 @@ import { SignInPrompt } from "@/components/signin-prompt";
 import { MobileTopBar } from "@/components/site-chrome";
 import Link from "next/link";
 import { buttonClassName } from "@/components/ui/button";
-import { canReadComments, commentListQuery, COMMENT_PAGE_SIZE, parseCommentCount, parseSort } from "@/lib/comments";
+import { canReadComments, commentListQuery, COMMENT_COUNT_MAX, COMMENT_PAGE_SIZE, parseCommentCount, parseSort } from "@/lib/comments";
 import { countVisibleComments, loadTopComments } from "@/lib/comment-data";
 import { loadEpisodeContext } from "@/lib/episode-context";
+import { getEpisodeMeta, parseEpisodeNumber } from "@/lib/episode-meta";
 import { episodePath } from "@/lib/paths";
 
-export const metadata: Metadata = { title: "댓글" };
+export async function generateMetadata({ params }: PageProps<"/works/[slug]/episodes/[number]/comments">): Promise<Metadata> {
+  const { slug, number: rawNumber } = await params;
+  const number = parseEpisodeNumber(rawNumber);
+  if (number === null) return {};
+  const meta = await getEpisodeMeta(slug, number);
+  if (!meta) return {};
+  return { title: `${meta.isPrologue ? "프롤로그" : `${number}화`} 댓글 · ${meta.workTitle}` };
+}
 
 export default function CommentsPage({ params, searchParams }: PageProps<"/works/[slug]/episodes/[number]/comments">) {
   return (
-    <Suspense fallback={<div className="page-x pt-(--space-lg)" aria-hidden="true"><div className="mx-auto h-48 max-w-read animate-pulse rounded-lg bg-paper-2" /></div>}>
+    <Suspense fallback={<div className="page-x pt-(--space-lg)" aria-hidden="true"><div className="mx-auto h-[calc(var(--size-control)*4)] max-w-read animate-pulse rounded-lg bg-paper-2" /></div>}>
       <Comments params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -81,7 +89,12 @@ async function Comments({
                       replyHref={`${base}/comments/${comment.id}`}
                     />
                   ))}
-                  {hasMore && (
+                  {hasMore && count >= COMMENT_COUNT_MAX && (
+                    <p className="nova-meta py-(--space-sm) text-center text-ink-2">
+                      한 번에 볼 수 있는 댓글 수에 닿았어요. 정렬을 바꾸면 다른 댓글을 볼 수 있어요.
+                    </p>
+                  )}
+                  {hasMore && count < COMMENT_COUNT_MAX && (
                     <Link
                       href={`${base}/comments${commentListQuery(sort, count + COMMENT_PAGE_SIZE)}`}
                       scroll={false}

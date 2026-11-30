@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { CommentCard, type CommentViewer } from "@/components/comment-card";
 import { CommentWrite } from "@/components/comment-write";
 import { SignInPrompt } from "@/components/signin-prompt";
-import { replyPrefix, type FeedRow } from "@/lib/comments";
+import { applyReplyMention, type FeedRow } from "@/lib/comments";
 
 // 답글 화면(Figma D4): 원댓글 + 답글 목록(들여쓰기) + 작성창. 답글은 1단계만이라 답글에 답할 때도 같은 원댓글 아래에
 // '@닉네임 '을 채워 단다.
@@ -24,8 +24,9 @@ export function ReplyThread({
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
 
+  // 초안은 지우지 않는다. 원댓글에 답할 때는 포커스만 옮기고, 답글에 답할 때는 맨 앞 '@멘션'만 바꾸거나 초안 앞에 붙인다.
   function replyTo(nickname: string | null) {
-    setText(replyPrefix(nickname));
+    setText((draft) => applyReplyMention(draft, nickname));
     // 값이 반영된 뒤 입력창으로 포커스를 옮기고 커서를 끝에 둔다.
     requestAnimationFrame(() => {
       const el = ref.current;

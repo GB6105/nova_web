@@ -22,9 +22,7 @@ export function CommentsPreview({
   const listHref = `${base}/comments`;
   return (
     <section aria-labelledby="comments-preview-title" className="flex flex-col gap-(--space-sm)">
-      <div id="comments-preview-title">
-        <SectionHeader title={`댓글 ${count}`} link={{ label: "모두 보기", href: listHref }} />
-      </div>
+      <SectionHeader titleId="comments-preview-title" title={`댓글 ${count}`} link={{ label: "모두 보기", href: listHref }} />
       {comment ? (
         <CommentCard
           comment={comment}

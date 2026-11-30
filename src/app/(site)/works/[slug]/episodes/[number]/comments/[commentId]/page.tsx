@@ -7,15 +7,25 @@ import { MobileTopBar } from "@/components/site-chrome";
 import { canReadComments } from "@/lib/comments";
 import { loadThread } from "@/lib/comment-data";
 import { loadEpisodeContext } from "@/lib/episode-context";
+import { getEpisodeMeta, parseEpisodeNumber } from "@/lib/episode-meta";
 import { episodePath } from "@/lib/paths";
 
-export const metadata: Metadata = { title: "답글" };
+export async function generateMetadata({
+  params,
+}: PageProps<"/works/[slug]/episodes/[number]/comments/[commentId]">): Promise<Metadata> {
+  const { slug, number: rawNumber } = await params;
+  const number = parseEpisodeNumber(rawNumber);
+  if (number === null) return {};
+  const meta = await getEpisodeMeta(slug, number);
+  if (!meta) return {};
+  return { title: `답글 · ${meta.isPrologue ? "프롤로그" : `${number}화`} · ${meta.workTitle}` };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function RepliesPage({ params }: PageProps<"/works/[slug]/episodes/[number]/comments/[commentId]">) {
   return (
-    <Suspense fallback={<div className="page-x pt-(--space-lg)" aria-hidden="true"><div className="mx-auto h-48 max-w-read animate-pulse rounded-lg bg-paper-2" /></div>}>
+    <Suspense fallback={<div className="page-x pt-(--space-lg)" aria-hidden="true"><div className="mx-auto h-[calc(var(--size-control)*4)] max-w-read animate-pulse rounded-lg bg-paper-2" /></div>}>
       <Replies params={params} />
     </Suspense>
   );

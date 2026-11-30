@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextArea } from "@/components/ui/text-area";
@@ -14,6 +14,12 @@ export function FeedbackForm({ episodeId, userId }: { episodeId: string; userId:
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
+  const againRef = useRef<HTMLButtonElement>(null);
+
+  // 보낸 뒤에는 포커스를 사라진 입력창 대신 '의견 더 보내기'로 옮긴다.
+  useEffect(() => {
+    if (status === "sent") againRef.current?.focus();
+  }, [status]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,15 +45,12 @@ export function FeedbackForm({ episodeId, userId }: { episodeId: string; userId:
       <h2 id="feedback-title" className="nova-item text-ink">
         작가에게 의견 보내기
       </h2>
+      {/* 낭독 영역은 처음부터 두고 내용만 나중에 채운다 */}
+      <div role="status">{status === "sent" && <Notice>의견을 보냈어요. 작가에게만 전달돼요.</Notice>}</div>
       {status === "sent" ? (
-        <>
-          <div role="status">
-            <Notice>의견을 보냈어요. 작가에게만 전달돼요.</Notice>
-          </div>
-          <Button variant="ghost" onClick={() => setStatus("idle")} className="w-full">
-            의견 더 보내기
-          </Button>
-        </>
+        <Button ref={againRef} variant="ghost" onClick={() => setStatus("idle")} className="w-full">
+          의견 더 보내기
+        </Button>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-(--space-xs)" noValidate>
           <TextArea

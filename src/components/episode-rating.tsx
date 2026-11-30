@@ -31,8 +31,21 @@ export function EpisodeRating({
     const { error: err } = await createClient().from("ratings").insert({ episode_id: episodeId, user_id: userId, score });
     if (err) {
       // 이미 평가한 경우(중복 키)에는 서버 값을 다시 불러 'N점을 남겼어요.' 상태로 맞춘다.
+      if (err.code === "23505") {
+        // 다른 탭·기기에서 이미 평가한 경우: 서버에 남은 내 점수를 읽어 'N점을 남겼어요.' 상태로 맞춘다.
+        const { data } = await createClient()
+          .from("ratings")
+          .select("score")
+          .eq("episode_id", episodeId)
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (data) {
+          setSaved(data.score);
+          router.refresh();
+          return;
+        }
+      }
       setError(ratingErrorMessage(err.message, err.code));
-      if (err.code === "23505") router.refresh();
       throw err;
     }
     setSaved(score);

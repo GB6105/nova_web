@@ -93,6 +93,7 @@ export async function loadThread(supabase: Client, episodeId: string, commentId:
     .eq("episode_id", episodeId)
     .eq("parent_id", commentId)
     .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
     .limit(REPLY_LOAD_LIMIT);
   if (repliesError) throw repliesError;
   return { parent: target, replies: replies.map(toRow).filter((r) => r.id) } as const;

@@ -15,7 +15,7 @@ export function CommentSortSelect({ value }: { value: CommentSort }) {
       <select
         value={value}
         onChange={(e) => router.replace(`${pathname}?sort=${e.target.value}`, { scroll: false })}
-        className="nova-label min-h-(--size-hit) cursor-pointer appearance-none bg-transparent pr-(--space-xl) pl-(--space-xs) text-right text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="nova-body font-medium min-h-(--size-hit) cursor-pointer appearance-none bg-transparent pr-(--space-xl) pl-(--space-xs) text-right text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {(Object.keys(SORT_LABEL) as CommentSort[]).map((key) => (
           <option key={key} value={key}>

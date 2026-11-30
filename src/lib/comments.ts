@@ -34,7 +34,8 @@ export function parseSort(raw: string | string[] | undefined): CommentSort {
 export const SORT_LABEL: Record<CommentSort, string> = { likes: "좋아요순", latest: "최신순" };
 
 export const COMMENT_PAGE_SIZE = 20; // 목록은 20개씩 읽고 '댓글 더 보기'로 20개씩 늘린다
-const COMMENT_COUNT_MAX = 2000;
+// PostgREST max_rows(1000)보다 작게 둔다(limit+1개를 읽으므로). 이 값에 닿으면 '더 보기'는 더 늘지 않고 안내만 보인다.
+export const COMMENT_COUNT_MAX = 980;
 
 // ?count= 값: 20 단위의 양의 정수만 받고, 그 밖의 값은 20으로 되돌린다.
 export function parseCommentCount(raw: string | string[] | undefined): number {
@@ -52,6 +53,18 @@ export function commentListQuery(sort: CommentSort, count: number): string {
   if (count !== COMMENT_PAGE_SIZE) params.set("count", String(count));
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+// 답글 입력창의 초안에 '@닉네임 '을 반영한다(초안은 지우지 않는다).
+// - nickname이 null(원댓글에 답함)이면 초안을 그대로 둔다.
+// - 초안이 이미 '@누구 '로 시작하면 그 멘션만 바꾸고, 같은 멘션이면 그대로 둔다.
+// - 그 밖에는 초안 앞에 '@닉네임 '을 붙인다.
+export function applyReplyMention(draft: string, nickname: string | null): string {
+  if (!nickname) return draft;
+  const mention = replyPrefix(nickname);
+  if (draft.startsWith(mention)) return draft;
+  const existing = /^@\S+\s/.exec(draft);
+  return existing ? mention + draft.slice(existing[0].length) : mention + draft;
 }
 
 // 답글에 답할 때는 같은 원댓글 아래에 '@닉네임 '으로 단다(답글은 1단계만).
