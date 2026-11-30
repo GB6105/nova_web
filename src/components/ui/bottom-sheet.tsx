@@ -34,7 +34,7 @@ export function BottomSheet({ open, onClose, label, children }: BottomSheetProps
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none flex-col overflow-y-auto rounded-t-lg bg-paper text-ink backdrop:bg-scrim/60 open:flex"
+      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none flex-col overflow-y-auto rounded-t-lg bg-paper text-ink dark:bg-paper-2 backdrop:bg-scrim/60 open:flex"
     >
       <div className="safe-bottom flex flex-col px-(--space-md)">
         <div className="flex h-5 items-center justify-center" aria-hidden>

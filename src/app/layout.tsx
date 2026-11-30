@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { DesktopHeader } from "@/components/site-chrome";
-import { Footer } from "@/components/ui/footer";
 import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
 
@@ -20,11 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${fontVariables} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <DesktopHeader />
-        <div className="flex-1">{children}</div>
-        <div className="safe-bottom bg-paper-2">
-          <Footer />
-        </div>
+        {children}
       </body>
     </html>
   );

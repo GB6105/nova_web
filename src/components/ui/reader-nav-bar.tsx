@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { Icon, type IconName } from "./icon";
 
@@ -11,10 +12,14 @@ type ReaderNavBarProps = {
   ratingHref?: string;
   prevHref?: string;
   nextHref?: string;
+  // 다음화 버튼 자리를 직접 채운다(예: 이동 대신 게이트를 여는 버튼). 주면 nextHref는 쓰지 않는다.
+  nextSlot?: ReactNode;
   // 기본 fixed(화면 바닥). 카탈로그 미리보기는 static.
   position?: "fixed" | "static";
   className?: string;
 };
+
+export const NAV_BUTTON_CLASS = "inline-flex size-(--size-control) items-center justify-center rounded-full border border-rule";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -36,7 +41,7 @@ function Count({ icon, href, children }: { icon: IconName; href?: string; childr
 }
 
 function NavButton({ icon, label, href }: { icon: IconName; label: string; href?: string }) {
-  const base = "inline-flex size-(--size-control) items-center justify-center rounded-full border border-rule";
+  const base = NAV_BUTTON_CLASS;
   if (href) {
     return (
       <Link href={href} aria-label={label} className={cx(base, "text-ink", FOCUS)}>
@@ -57,6 +62,7 @@ export function ReaderNavBar({
   ratingHref,
   prevHref,
   nextHref,
+  nextSlot,
   position = "fixed",
   className,
 }: ReaderNavBarProps) {
@@ -64,12 +70,13 @@ export function ReaderNavBar({
     <nav
       aria-label="회차 이동"
       className={cx(
-        "safe-bottom page-x w-full border-t border-rule bg-paper",
+        "safe-bottom w-full border-t border-rule bg-paper",
         position === "fixed" && "fixed inset-x-0 bottom-0 z-20",
         className,
       )}
     >
-      <div className="flex items-center justify-between py-(--space-sm)">
+      {/* 데스크톱에서는 본문 열(680)과 같은 폭으로 가운데에 모은다 */}
+      <div className="page-x mx-auto flex max-w-read items-center justify-between py-(--space-sm)">
         <div className="flex items-center">
           <Count icon="chat" href={commentsHref}>
             {/* 아이콘은 aria-hidden이라 숫자만 읽히지 않도록 '댓글 N개'를 화면 밖 글자로 보탠다 */}
@@ -83,7 +90,7 @@ export function ReaderNavBar({
         </div>
         <div className="flex items-start gap-(--space-sm)">
           <NavButton icon="back" label="이전화" href={prevHref} />
-          <NavButton icon="chevron-right" label="다음화" href={nextHref} />
+          {nextSlot ?? <NavButton icon="chevron-right" label="다음화" href={nextHref} />}
         </div>
       </div>
     </nav>
