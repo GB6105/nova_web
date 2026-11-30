@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { ListRow } from "@/components/ui/list-row";
 import { ToggleRow } from "@/components/ui/toggle-row";
+import { settingsStore } from "@/lib/reader-settings-store";
 import {
   clampFontSize,
   FONT_SIZE_MAX,
@@ -16,8 +17,6 @@ import {
   LINE_SPACING_ORDER,
   parseSettings,
   READER_SETTINGS_CHANGED_EVENT,
-  READER_SETTINGS_KEY,
-  serializeSettings,
   type LineSpacing,
   type ReaderSettings,
 } from "@/lib/reader-settings";
@@ -100,20 +99,16 @@ function SettingsPanel({
 }
 
 function subscribeSettings(notify: () => void) {
-  window.addEventListener("storage", notify);
+  const onStorage = () => {
+    settingsStore.invalidate(); // 다른 탭이 바꾼 값이므로 저장소를 다시 읽는다
+    notify();
+  };
+  window.addEventListener("storage", onStorage);
   window.addEventListener(READER_SETTINGS_CHANGED_EVENT, notify);
   return () => {
-    window.removeEventListener("storage", notify);
+    window.removeEventListener("storage", onStorage);
     window.removeEventListener(READER_SETTINGS_CHANGED_EVENT, notify);
   };
-}
-
-function readRawSettings(): string {
-  try {
-    return localStorage.getItem(READER_SETTINGS_KEY) ?? "";
-  } catch {
-    return "";
-  }
 }
 
 // 상단바 오른쪽 읽기 설정 버튼. 모바일은 바텀시트, 1024 이상은 버튼 아래 오른쪽 정렬 팝오버(폭 360).
@@ -125,19 +120,16 @@ export function ReaderSettingsButton() {
   const mode = desktop ? "desktop" : "mobile";
   const open = openMode === mode;
   const setOpen = (value: boolean) => setOpenMode(value ? mode : null);
-  const raw = useSyncExternalStore(subscribeSettings, readRawSettings, () => "");
+  const raw = useSyncExternalStore(subscribeSettings, settingsStore.read, () => "");
   const settings = useMemo(() => parseSettings(raw || null), [raw]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   function change(next: ReaderSettings) {
-    try {
-      localStorage.setItem(READER_SETTINGS_KEY, serializeSettings(next));
-    } catch {
-      // 저장하지 못해도 이번 화면에는 적용된다.
-    }
-    window.dispatchEvent(new Event(READER_SETTINGS_CHANGED_EVENT)); // ReaderRoot가 뷰어에 적용한다
+    // 저장소에 쓰지 못해도(차단·용량 초과) 메모리에 남아 이번 방문 동안은 패널과 뷰어에 반영된다.
+    settingsStore.write(next);
+    window.dispatchEvent(new Event(READER_SETTINGS_CHANGED_EVENT)); // 패널은 구독으로, 뷰어는 ReaderRoot가 다시 적용한다
   }
 
   // 데스크톱 팝오버: 바깥 클릭·Escape로 닫고, 열면 첫 조작 요소로 초점을 옮긴다.

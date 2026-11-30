@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { upsertReadingProgressKeepalive } from "@/lib/supabase/keepalive";
 import { EPISODE_END_ID } from "@/lib/paths";
 import { computeProgress, mergeProgress, retryDelay, shouldSave } from "@/lib/reading-progress";
 
@@ -33,7 +34,7 @@ export function ProgressTracker({
     let endVisible = false;
     let failures = 0;
     let retryAt = 0;
-    // 페이지를 떠날 때는 비동기로 세션을 읽을 수 없어, 정상 저장 때마다 액세스 토큰을 미리 받아 둔다.
+    // 페이지를 떠날 때는 비동기로 세션을 읽을 수 없어, 액세스 토큰을 미리 받아 둔다(onAuthStateChange).
     let token: string | null = null;
 
     function current() {
@@ -47,36 +48,20 @@ export function ProgressTracker({
       });
     }
 
-    // 페이지를 떠나는 중에도 끝까지 전송되도록 keepalive fetch로 PostgREST upsert를 직접 보낸다.
-    // supabase-js의 upsert는 요청별 fetch 옵션을 받지 못해 이 경로만 직접 요청한다.
-    function flushKeepalive(value: number) {
-      if (!token) return false;
-      try {
-        void fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/reading_progress?on_conflict=user_id,episode_id`, {
-          method: "POST",
-          keepalive: true,
-          headers: {
-            apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates,return=minimal",
-          },
-          body: JSON.stringify({ user_id: userId, episode_id: episodeId, progress: value }),
-        }).catch(() => {});
-        lastSaved = value;
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
     async function save(force: boolean) {
       const next = mergeProgress(best, current());
       best = next;
       const now = Date.now();
-      if (saving || !shouldSave({ lastSaved, next, now, lastSavedAt, force })) return;
-      if (force && flushKeepalive(next)) return;
-      if (now < retryAt) return;
+      if (!shouldSave({ lastSaved, next, now, lastSavedAt, force })) return;
+      // 떠나는 중의 강제 저장은 진행 중인 일반 저장과 상관없이 보낸다(서버가 큰 값을 유지하므로 겹쳐도 안전하다).
+      // 응답이 ok일 때만 저장된 것으로 본다. 페이지가 먼저 사라지면 응답이 없어도 괜찮다(다음 방문·저장에서 이어진다).
+      if (force && token) {
+        void upsertReadingProgressKeepalive({ accessToken: token, userId, episodeId, progress: next }).then((ok) => {
+          if (ok && next > (lastSaved ?? -1)) lastSaved = next;
+        });
+        return;
+      }
+      if (saving || now < retryAt) return;
       saving = true;
       try {
         const { error } = await supabase
@@ -87,8 +72,6 @@ export function ProgressTracker({
         lastSavedAt = now;
         failures = 0;
         retryAt = 0;
-        const { data } = await supabase.auth.getSession();
-        token = data.session?.access_token ?? token;
       } catch {
         // 조용히 넘기고 백오프 뒤에 다시 시도한다.
         failures += 1;
@@ -98,8 +81,9 @@ export function ProgressTracker({
       }
     }
 
-    void supabase.auth.getSession().then(({ data }) => {
-      token = data.session?.access_token ?? null;
+    // 토큰은 인증 상태가 바뀔 때마다(최초 세션·갱신 포함) 받아 둔다. 저장 성공 여부와 무관하다.
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      token = session?.access_token ?? null;
     });
 
     const onScroll = () => void save(false);
@@ -126,6 +110,7 @@ export function ProgressTracker({
 
     return () => {
       clearInterval(timer);
+      authListener.subscription.unsubscribe();
       observer?.disconnect();
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onHide);

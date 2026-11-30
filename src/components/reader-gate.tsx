@@ -133,7 +133,7 @@ export function ReaderGate({ reason, next, context }: Props) {
         </dialog>
       )}
       {hydrated && !desktop && (
-        <BottomSheet open={open} onClose={close} label="가입 안내">
+        <BottomSheet open={open} onClose={close} label="가입 안내" labelledBy={titleId}>
           <GateContent reason={reason} next={next} context={context} onClose={close} titleId={titleId} />
         </BottomSheet>
       )}

@@ -4,6 +4,7 @@ import {
   applyDocumentTheme,
   applySettings,
   clampFontSize,
+  createSettingsStore,
   DEFAULT_SETTINGS,
   LINE_SPACING_RATIO,
   parseSettings,
@@ -74,4 +75,35 @@ test("저장소를 읽다 예외가 나도 스크립트는 조용히 넘어간�
   const localStorage = { getItem: () => { throw new Error("blocked"); } };
   new Function("document", "localStorage", READER_SETTINGS_INIT_SCRIPT)({ currentScript: { parentElement: el }, documentElement: fakeEl() }, localStorage);
   assert.deepEqual(el.vars, {});
+});
+
+test("설정 저장소: setItem이 실패해도 이번 방문에서는 바꾼 값이 유지된다", () => {
+  const throwing = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); } };
+  const store = createSettingsStore(() => throwing);
+  assert.equal(store.read(), "");
+  store.write({ size: 20, leading: "loose", dark: true });
+  assert.deepEqual(parseSettings(store.read()), { size: 20, leading: "loose", dark: true });
+  // 다른 탭이 바꾼 경우: 메모리를 비우면 저장소 값을 읽는다
+  store.invalidate();
+  assert.equal(store.read(), "");
+});
+
+test("설정 저장소: 저장소 접근 자체가 막혀도 던지지 않는다", () => {
+  const blocked = createSettingsStore(() => null);
+  blocked.write({ size: 18, leading: "tight", dark: false });
+  assert.equal(parseSettings(blocked.read()).size, 18);
+  const throwsOnGet = createSettingsStore(() => ({ getItem: () => { throw new Error("blocked"); }, setItem: () => {} }));
+  assert.equal(throwsOnGet.read(), "");
+});
+
+test("설정 저장소: 정상 저장소에는 쓰고, 외부 변경(invalidate) 뒤에는 저장소 값을 읽는다", () => {
+  const data = new Map();
+  const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+  const store = createSettingsStore(() => storage);
+  store.write({ size: 22, leading: "normal", dark: false });
+  assert.equal(data.get("nova.reader.settings"), '{"size":22,"leading":"normal","dark":false}');
+  data.set("nova.reader.settings", '{"size":15,"leading":"tight","dark":true}'); // 다른 탭
+  assert.equal(parseSettings(store.read()).size, 22); // 메모리 우선
+  store.invalidate();
+  assert.equal(parseSettings(store.read()).size, 15);
 });
