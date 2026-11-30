@@ -15,12 +15,12 @@ type CheckboxProps = Omit<ComponentProps<"input">, "type" | "className" | "child
   viewHref?: string;
   // 약관 전문을 새 탭으로 연다(입력 중인 폼 상태를 보존). 새 탭임을 보조 기술에도 알린다.
   viewNewTab?: boolean;
-  // 일부만 선택된 상태(예: 모두 동의). 막대로 표시하고 aria-checked="mixed"로 알린다. 선택 상태(checked)가 아닐 때만 쓴다.
+  // 일부만 선택된 상태(예: 모두 동의). 막대로 표시하고 input의 indeterminate로 알린다(aria-checked는 쓰지 않는다). 선택 상태(checked)가 아닐 때만 쓴다.
   mixed?: boolean;
   className?: string;
 };
 
-export function Checkbox({ label, required = false, viewHref, viewNewTab = false, mixed = false, id, className, ...rest }: CheckboxProps) {
+export function Checkbox({ label, required = false, viewHref, viewNewTab = false, mixed = false, id, className, ref: externalRef, ...rest }: CheckboxProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
@@ -30,9 +30,11 @@ export function Checkbox({ label, required = false, viewHref, viewNewTab = false
           id={inputId}
           type="checkbox"
           required={required}
-          aria-checked={mixed ? "mixed" : undefined}
           ref={(el) => {
             if (el) el.indeterminate = mixed;
+            // 호출하는 쪽의 ref도 함께 채운다.
+            if (typeof externalRef === "function") externalRef(el);
+            else if (externalRef) externalRef.current = el;
           }}
           className="peer sr-only"
           {...rest}
@@ -47,7 +49,7 @@ export function Checkbox({ label, required = false, viewHref, viewNewTab = false
           )}
         >
           <Icon name="check" size={18} className="invisible" />
-          {mixed && <span className="col-start-1 row-start-1 h-0.5 w-2.5 rounded-full bg-accent" />}
+          {mixed && <span className="col-start-1 row-start-1 h-(--space-2xs) w-(--space-sm) rounded-full bg-accent" />}
         </span>
         {/* 네이티브 required가 "필수"를 읽어 주므로 보이는 표시는 보조 기술에서 숨긴다 */}
         {required && (

@@ -9,11 +9,13 @@ type TextFieldProps = Omit<ComponentProps<"input">, "className"> & {
   help?: string;
   // 도움말이 입력에 따라 바뀌는 경우(검사 결과) 보조 기술이 변경을 읽도록 한다.
   helpLive?: boolean;
+  // 검사 중이라 도움말이 곧 바뀔 때. 켜 두면 보조 기술이 중간 문구를 읽지 않고 결과만 읽는다.
+  helpBusy?: boolean;
   error?: boolean;
   className?: string;
 };
 
-export function TextField({ label, help, helpLive = false, error = false, disabled, id, className, ...rest }: TextFieldProps) {
+export function TextField({ label, help, helpLive = false, helpBusy = false, error = false, disabled, id, className, ...rest }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const helpId = help ? `${inputId}-help` : undefined;
@@ -42,7 +44,7 @@ export function TextField({ label, help, helpLive = false, error = false, disabl
         />
       </div>
       {help && (
-        <p id={helpId} aria-live={helpLive ? "polite" : undefined} className={cx("nova-meta", error ? "text-danger" : "text-ink-2")}>
+        <p id={helpId} aria-live={helpLive ? "polite" : undefined} aria-busy={helpLive && helpBusy ? true : undefined} className={cx("nova-meta", error ? "text-danger" : "text-ink-2")}>
           {help}
         </p>
       )}

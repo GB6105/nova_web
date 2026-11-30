@@ -22,9 +22,13 @@ export function SignupDoneNotice() {
   );
 }
 
+const MESSAGE = "가입했어요. 이어서 읽어요.";
+
 function NoticeInner() {
   const pathname = usePathname();
   const [shownOn, setShownOn] = useState<string | null>(null);
+  // 마우스를 올렸거나 키보드 초점이 안에 있는 동안에는 자동으로 지우지 않는다.
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     // StrictMode에서 effect가 두 번 돌아도 플래그를 한 번만 쓰도록, 읽기와 지우기를 타이머 콜백 안에서 한다.
@@ -43,24 +47,46 @@ function NoticeInner() {
   }, []);
 
   useEffect(() => {
-    if (shownOn === null) return;
+    if (shownOn === null || paused) return;
     const hideTimer = setTimeout(() => setShownOn(null), SHOW_MS);
     return () => clearTimeout(hideTimer);
-  }, [shownOn]);
+  }, [shownOn, paused]);
 
   const visible = shownOn !== null && shownOn === pathname;
   return (
-    <div
-      role="status"
-      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+var(--size-control)+var(--space-xs)+var(--space-xs))] z-30 page-x lg:top-[calc(var(--size-control)+var(--space-xl))]"
-    >
-      {visible && (
-        <div className="pointer-events-auto mx-auto max-w-page rounded-md shadow-dialog">
-          <Notice action={<IconButton icon="close" label="닫기" onClick={() => setShownOn(null)} />}>
-            가입했어요. 이어서 읽어요.
-          </Notice>
-        </div>
-      )}
-    </div>
+    <>
+      {/* 낭독용 영역: 처음부터 있고 문구만 나중에 채운다. 닫기 버튼은 이 영역 밖에 둔다. */}
+      <div role="status" className="sr-only">
+        {visible ? MESSAGE : ""}
+      </div>
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+var(--size-control)+var(--space-xs)+var(--space-xs))] z-30 page-x lg:top-[calc(var(--size-control)+var(--space-xl))]">
+        {visible && (
+          <div
+            className="pointer-events-auto mx-auto max-w-page rounded-md shadow-dialog"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
+            }}
+          >
+            <Notice
+              action={
+                <IconButton
+                  icon="close"
+                  label="닫기"
+                  onClick={() => {
+                    setShownOn(null);
+                    setPaused(false);
+                  }}
+                />
+              }
+            >
+              {MESSAGE}
+            </Notice>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import {
   allRequiredChecked,
+  canEnterStep,
   canLeaveNicknameStep,
   isNicknameUnavailable,
   NICKNAME_MESSAGE,
@@ -20,6 +21,7 @@ import {
   encodeSignupDone,
   SIGNUP_DONE_KEY,
   signupErrorMessage,
+  stepDepth,
   toggleAll,
   type Consents,
   type NicknameCheck,
@@ -53,14 +55,29 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
   const submittingRef = useRef(false);
   // 서버가 닉네임을 거부해 닉네임 단계로 돌아올 때는 제목 대신 입력란에 포커스를 준다.
   const focusNicknameOnReturn = useRef(false);
+  // 가입에 성공해 첫 history 항목까지 돌아가는 중이면 돌아간 뒤 갈 주소. popstate에서 replace한다.
+  const finishTo = useRef<string | null>(null);
+  // popstate 핸들러가 최신 입력 상태로 단계 진입을 검사하도록 마지막 값을 ref에 둔다.
+  const gate = useRef({ consents: false, nickname: true });
 
   // 단계마다 history 항목을 쌓고 popstate로 단계를 되돌린다. 브라우저·안드로이드 뒤로가기가 가입 화면을 떠나지 않고
   // 이전 단계로 가며, 첫 단계에서 뒤로가기를 누르면 원래대로 화면을 떠난다(입력 상태는 그때 사라진다).
   useEffect(() => {
     window.history.replaceState({ ...(window.history.state ?? {}), signupStep: "terms" }, "", window.location.href);
     function onPopState(event: PopStateEvent) {
+      // 가입 성공 뒤 첫 항목까지 돌아왔다: 그 항목을 next로 바꿔 history가 [이전 화면, next]만 남게 한다.
+      if (finishTo.current) {
+        window.location.replace(finishTo.current);
+        return;
+      }
       const target = event.state?.signupStep;
       if (target === "terms" || target === "nickname" || target === "mail") {
+        // 앞으로가기·새로 고침 뒤의 항목으로 필수 동의·닉네임 확인을 건너뛰지 못하게 약관 단계에 머문다.
+        if (!canEnterStep(target, gate.current)) {
+          window.history.replaceState({ ...(window.history.state ?? {}), signupStep: "terms" }, "", window.location.href);
+          setStep("terms");
+          return;
+        }
         // 서버가 닉네임을 거부해 돌아오는 경우(focusNicknameOnReturn)에는 방금 정한 오류 문구를 지우지 않는다.
         if (!focusNicknameOnReturn.current) setFormError(null);
         setStep(target);
@@ -114,6 +131,11 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
       clearTimeout(timer);
     };
   }, [typed, formatOk]);
+
+  const nicknameOk = canLeaveNicknameStep(typed, check);
+  useEffect(() => {
+    gate.current = { consents: allRequiredChecked(consents), nickname: nicknameOk };
+  });
 
   const nicknameError = check.status === "done" && check.code !== "ok" ? NICKNAME_MESSAGE[check.code] : null;
   const prev = prevStep(step);
@@ -185,8 +207,17 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
     } catch {
       // 저장소를 못 쓰면 안내만 생략된다.
     }
-    // 새 세션 상태로 서버 화면을 다시 그리도록 전체 이동. 뒤로 가기로 이 화면에 돌아오지 않게 replace.
-    window.location.replace(next);
+    // 새 세션 상태로 서버 화면을 다시 그리도록 전체 이동한다. 단계마다 쌓은 history 항목이 남으면 뒤로가기가
+    // 서버 redirect로 다시 next가 되므로, 첫 가입 항목까지 돌아간 뒤 그 항목을 next로 바꾼다(history: [이전 화면, next]).
+    const depth = stepDepth(step);
+    if (depth > 0) {
+      finishTo.current = next;
+      window.history.go(-depth);
+      // popstate가 오지 않는 예외 상황에서도 이동은 끝낸다.
+      setTimeout(() => window.location.replace(next), 1500);
+    } else {
+      window.location.replace(next);
+    }
   }
 
   const copy = TITLE[step];
@@ -279,6 +310,7 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
                   }}
                   ref={nicknameRef}
                   helpLive
+                  helpBusy={check.status === "checking"}
                   placeholder={placeholder ?? "닉네임"}
                   maxLength={12}
                   autoComplete="off"
