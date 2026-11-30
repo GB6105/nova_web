@@ -26,6 +26,8 @@ type Props = {
   onReply?: (nickname: string | null) => void;
   // 회원이 아닐 때 로그인 안내를 보이는 방법. gate: 회차 끝 게이트(뷰어), prompt: 카드 아래 로그인·가입 안내(댓글 화면)
   loginVia?: "gate" | "prompt";
+  // 삭제한 뒤 포커스를 옮길 요소 id. 없으면 '삭제된 댓글입니다' 자리로 옮긴다(미리보기처럼 카드가 곧 다른 카드로 바뀌는 곳에서 쓴다).
+  afterRemoveFocusId?: string;
 };
 
 type Focusable = "edit" | "delete";
@@ -33,7 +35,7 @@ type Focusable = "edit" | "delete";
 // comment_feed 행 하나(원댓글·답글)의 상호작용: 좋아요(낙관적 갱신), 내 댓글 수정(그 자리에서 입력창)·삭제(확인 Dialog).
 // 쓰기는 comments insert/update와 rpc('delete_my_comment'), 좋아요는 comment_likes insert/delete만 쓴다.
 // 비회원의 좋아요·답글은 바로 OAuth로 보내지 않고 안내(게이트·SignInPrompt)를 먼저 보인다.
-export function CommentCard({ comment, viewer, next, replyHref, onReply, loginVia = "prompt" }: Props) {
+export function CommentCard({ comment, viewer, next, replyHref, onReply, loginVia = "prompt", afterRemoveFocusId }: Props) {
   const replyCount = comment.reply_count;
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -131,15 +133,18 @@ export function CommentCard({ comment, viewer, next, replyHref, onReply, loginVi
   }
 
   async function remove() {
+    // 닫히는 순간 포커스가 body로 빠지지 않게, 실패해도 돌아갈 '삭제' 버튼을 먼저 정해 둔다.
+    restoreFocus.current = "delete";
     setConfirmDelete(false);
     setError(null);
     const { error: e } = await createClient().rpc("delete_my_comment", { p_comment: comment.id });
     if (e) {
       setError(commentErrorMessage(e.message, e.code));
-      restoreFocus.current = "delete";
       return;
     }
-    focusPlaceholder.current = true;
+    restoreFocus.current = null;
+    if (afterRemoveFocusId) document.getElementById(afterRemoveFocusId)?.focus();
+    else focusPlaceholder.current = true;
     setRemoved(true);
     router.refresh();
   }
@@ -223,7 +228,7 @@ export function CommentCard({ comment, viewer, next, replyHref, onReply, loginVi
           {error}
         </p>
       )}
-      {showPrompt && <SignInPrompt kind={viewer.kind === "incomplete" ? "incomplete" : "guest"} next={next} />}
+      {showPrompt && <SignInPrompt kind={viewer.kind === "incomplete" ? "incomplete" : "guest"} next={next} autoFocus />}
       {/* 닫힌 dialog가 카드마다 남지 않도록 필요할 때만 그린다. 취소·Esc로 닫으면 '삭제' 버튼으로 포커스를 돌려준다. */}
       {confirmDelete && (
         <Dialog

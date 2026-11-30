@@ -22,14 +22,16 @@ export function CommentsPreview({
   const listHref = `${base}/comments`;
   return (
     <section aria-labelledby="comments-preview-title" className="flex flex-col gap-(--space-sm)">
-      <SectionHeader titleId="comments-preview-title" title={`댓글 ${count}`} link={{ label: "모두 보기", href: listHref }} />
+      <SectionHeader titleId="comments-preview-title" titleFocusable title={`댓글 ${count}`} link={{ label: "모두 보기", href: listHref }} />
       {comment ? (
         <CommentCard
+          key={comment.id}
           comment={comment}
           viewer={viewer}
           next={next}
           replyHref={`${listHref}/${comment.id}`}
           loginVia="gate"
+          afterRemoveFocusId="comments-preview-title"
         />
       ) : (
         <div className="flex flex-col items-start gap-(--space-sm) rounded-lg bg-paper-2 p-(--space-lg)">
