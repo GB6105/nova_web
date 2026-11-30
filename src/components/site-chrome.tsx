@@ -43,13 +43,15 @@ async function DesktopHeaderContent() {
 }
 
 // 모바일(1023 이하) 상단바. 1024 이상에서는 DesktopHeader가 대신한다. 맨 위에 붙으므로 safe-top을 준다.
-type MobileTopBarProps = { type?: "home" } | { type: "back"; title: string; backHref: string };
+type MobileTopBarProps =
+  | { type?: "home" }
+  | { type: "back"; title: string; backHref: string; titleAs?: "h1" | "p" };
 
 export function MobileTopBar(props: MobileTopBarProps) {
   return (
     <div className="safe-top bg-paper lg:hidden">
       {props.type === "back" ? (
-        <TopBar type="back" title={props.title} backHref={props.backHref} />
+        <TopBar type="back" title={props.title} backHref={props.backHref} titleAs={props.titleAs} />
       ) : (
         <TopBar
             menu={
