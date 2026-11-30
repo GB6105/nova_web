@@ -5,7 +5,7 @@ import Link from "next/link";
 export function SectionHeader({ title, link, titleId, titleFocusable = false }: { title: string; link?: { label: string; href: string }; titleId?: string; titleFocusable?: boolean }) {
   return (
     <div className="flex h-(--size-hit) items-center justify-between gap-(--space-md)">
-      <h2 id={titleId} tabIndex={titleFocusable ? -1 : undefined} className="nova-section text-ink outline-none">
+      <h2 id={titleId} tabIndex={titleFocusable ? -1 : undefined} className={titleFocusable ? "nova-section text-ink outline-none" : "nova-section text-ink"}>
         {title}
       </h2>
       {link && (
