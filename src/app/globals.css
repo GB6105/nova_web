@@ -1,36 +1,170 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* 어두운 화면은 뷰어 읽기 설정에서만 켠다(OS 설정을 따르지 않음): data-theme="dark"를 단 요소와 그 아래 */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* =====================================================================
+   디자인 토큰: Figma nova_web 파일의 변수를 이름·값 그대로 옮긴 것
+   - 이름은 각 변수의 WEB 코드 이름(var(--color-paper) 형식)이다. 새 이름을 짓지 않는다.
+   - 컬렉션 nova(색, light 기본 / dark는 아래 [data-theme="dark"]) · nova/size(여백·모서리·크기)
+   - 값을 바꿀 때는 Figma 변수를 먼저 고치고 get_variable_defs 결과에 맞춘다.
+   - static: 쓰이지 않은 토큰도 :root에 모두 내보낸다.
+   사용법
+   - 색·모서리는 Tailwind 이름 공간과 같아 유틸리티로 바로 쓴다: bg-paper, text-ink, border-rule, rounded-md
+   - 여백·크기는 Tailwind 이름(--spacing-*)과 다르다. --spacing-md를 만들면 max-w-md 같은
+     기존 유틸리티가 16px로 바뀌므로 연결하지 않고 이름 그대로 참조한다: p-(--space-md), h-(--size-control)
+   ===================================================================== */
+@theme static {
+  /* 색 (light) */
+  --color-paper: #fbfafe;
+  --color-paper-2: #f2f0f9;
+  --color-paper-3: #e7e4f3;
+  --color-ink: #16133a;
+  --color-ink-2: #5a5678;
+  --color-rule: #dedaec;
+  --color-accent: #26206b;
+  --color-accent-ink: #fbfafe;
+  --color-kakao: #fee500;
+  --color-kakao-ink: #191600;
+  --color-scrim: #0d0b1e;
+  --color-on-image: #f7f4ff;
+  --color-on-image-2: #cfcae8;
+  --color-danger: #b42318;
+
+  /* 여백 */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 40px;
+
+  /* 모서리 */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+
+  /* 크기: 버튼 높이, 최소 터치 영역 */
+  --size-control: 48px;
+  --size-hit: 44px;
+
+  /* 서체: next/font가 <html>에 붙이는 변수(src/lib/fonts.ts). 유틸리티 font-sans·font-serif·font-logo */
+  --font-sans: var(--font-ibm-plex-sans-kr), sans-serif;
+  --font-serif: var(--font-noto-serif-kr), serif;
+  --font-logo: var(--font-hahmlet), serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR",
-    "Malgun Gothic", system-ui, sans-serif;
+/* 색 (dark): 뷰어 '어두운 화면' 설정. Figma에서 두 모드 값이 같은 색도 1:1로 옮긴다. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #0d0b1e;
+  --color-paper-2: #17143a;
+  --color-paper-3: #221e4e;
+  --color-ink: #f7f4ff;
+  --color-ink-2: #b9b3db;
+  --color-rule: #2e2a5e;
+  --color-accent: #e6c47a;
+  --color-accent-ink: #0d0b1e;
+  --color-kakao: #fee500;
+  --color-kakao-ink: #191600;
+  --color-scrim: #0d0b1e;
+  --color-on-image: #f7f4ff;
+  --color-on-image-2: #cfcae8;
+  --color-danger: #f4a79d;
 }
 
-@media (prefers-color-scheme: dark) {
+/* =====================================================================
+   텍스트 스타일: Figma nova/* → 유틸리티 nova-*  (예: nova/read → class="nova-read")
+   글자 크기는 Figma px ÷ 16 = rem (브라우저 글자 크기 설정을 따르게), 자간은 모두 0
+   ===================================================================== */
+@utility nova-display {
+  font-family: var(--font-serif);
+  font-size: 1.875rem; /* 30 */
+  font-weight: 700;
+  line-height: 1.3;
+}
+@utility nova-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem; /* 20 */
+  font-weight: 700;
+  line-height: 1.35;
+}
+@utility nova-section {
+  font-family: var(--font-serif);
+  font-size: 1.25rem; /* 20 */
+  font-weight: 600;
+  line-height: 1.35;
+}
+@utility nova-item {
+  font-family: var(--font-serif);
+  font-size: 1rem; /* 16 */
+  font-weight: 600;
+  line-height: 1.4;
+}
+@utility nova-read {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem; /* 17 */
+  font-weight: 400;
+  line-height: 1.85;
+}
+@utility nova-quote {
+  font-family: var(--font-serif);
+  font-size: 1.125rem; /* 18 */
+  font-weight: 400;
+  line-height: 1.65;
+}
+@utility nova-body {
+  font-family: var(--font-sans);
+  font-size: 1rem; /* 16 */
+  font-weight: 400;
+  line-height: 1.6;
+}
+@utility nova-control {
+  font-family: var(--font-sans);
+  font-size: 1rem; /* 16 */
+  font-weight: 600;
+  line-height: 1;
+}
+@utility nova-label {
+  font-family: var(--font-sans);
+  font-size: 0.875rem; /* 14 */
+  font-weight: 500;
+  line-height: 1.4;
+}
+@utility nova-meta {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem; /* 13 */
+  font-weight: 400;
+  line-height: 1.45;
+}
+/* 로고 'Nova' 전용 (Figma에 텍스트 스타일 없음: Hahmlet Bold 20) */
+@utility nova-logo {
+  font-family: var(--font-logo);
+  font-size: 1.25rem; /* 20 */
+  font-weight: 700;
+}
+
+@layer base {
   :root {
-    --background: #0f0f10;
-    --foreground: #ececec;
+    color-scheme: light;
+  }
+
+  body {
+    @apply nova-body;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-/* 좌우 여백: 360px 폭 기준 16px, 노치(가로 모드) 영역은 safe-area만큼 더 띄운다 */
+/* 좌우 여백: 본문 좌우 space/md, 노치(가로 모드) 영역은 safe-area만큼 더 띄운다 */
 @utility page-x {
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-left: max(var(--space-md), env(safe-area-inset-left));
+  padding-right: max(var(--space-md), env(safe-area-inset-right));
 }
 
 @utility safe-top {

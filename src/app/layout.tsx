@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthStatus } from "@/components/auth-status";
+import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,9 +19,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang="ko" className={`${fontVariables} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <header className="safe-top sticky top-0 z-10 border-b border-black/10 bg-background/90 backdrop-blur dark:border-white/10">
+        <header className="safe-top sticky top-0 z-10 border-b border-black/10 bg-paper/90 backdrop-blur dark:border-white/10">
           <div className="page-x mx-auto flex h-14 w-full max-w-screen-sm items-center justify-between gap-3">
             <Link href="/" className="flex min-h-11 items-center text-xl font-extrabold tracking-tight">
               nova
