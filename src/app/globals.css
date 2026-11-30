@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* 어두운 화면은 뷰어 읽기 설정에서만 켠다(OS 설정을 따르지 않음): data-theme="dark"를 단 요소와 그 아래 */
+/* 어두운 화면은 뷰어 읽기 설정에서만 켠다(OS 설정을 따르지 않음): data-theme="dark"를 단 요소와 그 아래.
+   <html>이 아닌 요소에 달아도 되도록 @layer base에서 그 요소의 글자색·배경을 다시 지정한다. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* =====================================================================
@@ -158,6 +159,14 @@
     color: var(--color-ink);
     word-break: keep-all;
     overflow-wrap: anywhere;
+  }
+
+  /* 색 변수는 data-theme 요소에서 바뀌지만, body의 color는 이미 계산된 값으로 상속된다.
+     하위 요소에 data-theme을 달 때도 글자색·배경이 바뀌도록 그 요소에서 다시 지정한다.
+     base 층이므로 같은 요소의 bg-*·text-* 유틸리티가 이긴다(PR #2 리뷰 M2). */
+  [data-theme] {
+    color: var(--color-ink);
+    background-color: var(--color-paper);
   }
 }
 
