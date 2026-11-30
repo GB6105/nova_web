@@ -204,3 +204,18 @@
 @utility safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* 열람 본문: 글자 크기·줄간격은 읽기 설정이 뷰어 요소에 정하는 변수(--reader-size, --reader-leading)를 따른다.
+   값이 없으면 Figma nova/read(17px, 1.85)와 같다. */
+@utility nova-reader {
+  font-family: var(--font-serif);
+  font-size: var(--reader-size, 1.0625rem);
+  font-weight: 400;
+  line-height: var(--reader-leading, 1.85);
+}
+
+/* 본문 좌우 여백 space/lg, 노치(가로 모드)에서는 safe-area만큼 */
+@utility safe-x-lg {
+  padding-left: max(var(--space-lg), env(safe-area-inset-left));
+  padding-right: max(var(--space-lg), env(safe-area-inset-right));
+}

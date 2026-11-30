@@ -10,10 +10,12 @@ type BottomSheetProps = {
   onClose: () => void;
   // 보조 기술용 이름. 시트에 보이는 제목은 children 안에서 직접 그린다.
   label: string;
+  // 시트 안의 제목 요소 id. 주면 aria-label 대신 그 제목이 이름이 된다(데스크톱 대화상자와 같은 이름).
+  labelledBy?: string;
   children: ReactNode;
 };
 
-export function BottomSheet({ open, onClose, label, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, label, labelledBy, children }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -26,7 +28,8 @@ export function BottomSheet({ open, onClose, label, children }: BottomSheetProps
   return (
     <dialog
       ref={ref}
-      aria-label={label}
+      aria-label={labelledBy ? undefined : label}
+      aria-labelledby={labelledBy}
       // 부모가 open을 false로 바꿔 닫은 경우에는 onClose를 다시 부르지 않는다(Esc·뒤로가기만 해당).
       onClose={() => {
         if (open) onClose();
@@ -34,7 +37,7 @@ export function BottomSheet({ open, onClose, label, children }: BottomSheetProps
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none flex-col overflow-y-auto rounded-t-lg bg-paper text-ink backdrop:bg-scrim/60 open:flex"
+      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none flex-col overflow-y-auto rounded-t-lg bg-paper text-ink dark:bg-paper-2 backdrop:bg-scrim/60 open:flex"
     >
       <div className="safe-bottom flex flex-col px-(--space-md)">
         <div className="flex h-5 items-center justify-center" aria-hidden>
