@@ -1,0 +1,56 @@
+"use client";
+
+import { useEffect, useId, useRef } from "react";
+import { Button } from "./button";
+
+// Figma Dialog (39:190). 확인 대화상자(탈퇴, 삭제 등 되돌릴 수 없는 행동). 버튼 라벨은 prop으로 바꾼다.
+// 네이티브 <dialog>.showModal()을 써서 포커스 가두기·Esc 닫기를 브라우저에 맡긴다.
+// open은 부모가 쥐고, Esc 등으로 닫히면 onClose가 불린다. 부모는 onClose·onCancel·onConfirm에서 open을 false로 바꾼다.
+type DialogProps = {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  body: string;
+  cancel?: string;
+  confirm?: string;
+  onCancel?: () => void;
+  onConfirm?: () => void;
+};
+
+export function Dialog({ open, onClose, title, body, cancel = "취소", confirm = "확인", onCancel, onConfirm }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const bodyId = useId();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    if (!open && el.open) el.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
+      className="m-auto w-[calc(100%-2*var(--space-md))] max-w-78 flex-col gap-(--space-sm) rounded-lg bg-paper px-(--space-xl) pt-(--space-xl) pb-(--space-lg) text-ink shadow-lg backdrop:bg-scrim/60 open:flex"
+    >
+      <h2 id={titleId} className="nova-title">
+        {title}
+      </h2>
+      <p id={bodyId} className="nova-body text-ink-2">
+        {body}
+      </p>
+      <div className="flex justify-end gap-(--space-xs) pt-(--space-xs)">
+        <Button variant="ghost" onClick={onCancel ?? onClose}>
+          {cancel}
+        </Button>
+        <Button variant="primary" onClick={onConfirm}>
+          {confirm}
+        </Button>
+      </div>
+    </dialog>
+  );
+}

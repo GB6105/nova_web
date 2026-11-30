@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { cx } from "@/lib/cx";
+import { Icon, type IconName } from "./icon";
+
+// Figma BottomBar (39:103). Prev/Next On·Off 4개 variant. 지시서 3·4장의 ReaderNavBar.
+// Figma 설명: 열람 화면 하단에 항상 고정. 왼쪽 댓글 수·평가, 오른쪽 이전화(<)·다음화(>).
+// 첫 회차는 이전화, 최신 회차는 다음화 비활성(aria-disabled, 누를 수 없음) → prevHref/nextHref가 없으면 비활성.
+type ReaderNavBarProps = {
+  commentCount: number;
+  commentsHref?: string;
+  ratingHref?: string;
+  prevHref?: string;
+  nextHref?: string;
+  // 기본 fixed(화면 바닥). 카탈로그 미리보기는 static.
+  position?: "fixed" | "static";
+  className?: string;
+};
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+function Count({ icon, href, children }: { icon: IconName; href?: string; children: React.ReactNode }) {
+  const cls = cx("flex min-h-(--size-hit) w-18 items-center gap-(--space-2xs) text-ink", FOCUS);
+  const inner = (
+    <>
+      <Icon name={icon} size={20} />
+      <span className="nova-label">{children}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cls}>
+      {inner}
+    </Link>
+  ) : (
+    <span className={cls}>{inner}</span>
+  );
+}
+
+function NavButton({ icon, label, href }: { icon: IconName; label: string; href?: string }) {
+  const base = "inline-flex size-12 items-center justify-center rounded-full border border-rule";
+  if (href) {
+    return (
+      <Link href={href} aria-label={label} className={cx(base, "text-ink", FOCUS)}>
+        <Icon name={icon} />
+      </Link>
+    );
+  }
+  return (
+    <span role="link" aria-disabled="true" aria-label={label} className={cx(base, "cursor-not-allowed text-ink-2 opacity-50")}>
+      <Icon name={icon} />
+    </span>
+  );
+}
+
+export function ReaderNavBar({
+  commentCount,
+  commentsHref,
+  ratingHref,
+  prevHref,
+  nextHref,
+  position = "fixed",
+  className,
+}: ReaderNavBarProps) {
+  return (
+    <nav
+      aria-label="회차 이동"
+      className={cx(
+        "safe-bottom page-x w-full border-t border-rule bg-paper",
+        position === "fixed" && "fixed inset-x-0 bottom-0 z-20",
+        className,
+      )}
+    >
+      <div className="flex items-center justify-between py-(--space-sm)">
+        <div className="flex items-center">
+          <Count icon="chat" href={commentsHref}>
+            {commentCount}
+          </Count>
+          <Count icon="star" href={ratingHref}>
+            평가
+          </Count>
+        </div>
+        <div className="flex items-start gap-(--space-sm)">
+          <NavButton icon="back" label="이전화" href={prevHref} />
+          <NavButton icon="chevron-right" label="다음화" href={nextHref} />
+        </div>
+      </div>
+    </nav>
+  );
+}
