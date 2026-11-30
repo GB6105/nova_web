@@ -23,3 +23,10 @@ export const WORK_STATUS_LABEL: Record<string, string> = {
   completed: "완결",
   hiatus: "휴재",
 };
+
+const yearMonthFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long" });
+
+// '2026년 11월'(Asia/Seoul)
+export function formatYearMonth(iso: string): string {
+  return yearMonthFormat.format(new Date(iso));
+}

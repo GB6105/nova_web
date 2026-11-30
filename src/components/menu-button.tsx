@@ -42,6 +42,7 @@ export function MenuButton({ viewer }: { viewer: MenuViewer }) {
               <FinishSignupLink className="w-full" />
             </div>
           )}
+          {viewer.type === "member" && <ListRow label="마이페이지" href="/mypage" />}
           <ListRow label="작품 전체" href="/works" />
           <ListRow label="이용약관" href="/terms" />
           <ListRow label="개인정보처리방침" href="/privacy" />
