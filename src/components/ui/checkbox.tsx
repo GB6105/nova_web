@@ -37,7 +37,7 @@ export function Checkbox({ label, required = false, viewHref, id, className, ...
       {viewHref && (
         <Link
           href={viewHref}
-          className="nova-meta inline-flex min-h-(--size-hit) min-w-(--size-hit) shrink-0 items-center justify-end text-ink-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="nova-meta inline-flex min-h-(--size-hit) min-w-(--size-hit) shrink-0 items-center justify-end text-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           보기
         </Link>

@@ -15,7 +15,7 @@ export function FormsContentSection() {
   return (
     <CatalogSection title="입력·콘텐츠">
       <CatalogItem name="TextField (default / focus / error / disabled)" node="37:63">
-        <div className={W}><TextField label="라벨" placeholder="입력 값" help="도움말" /></div>
+        <div className={W}><TextField label="라벨" defaultValue="입력 값" help="도움말" /></div>
         <div className={W}><TextField label="라벨 (포커스는 입력창을 눌러 확인)" defaultValue="입력 값" help="도움말" /></div>
         <div className={W}><TextField label="라벨" defaultValue="입력 값" help="오류 도움말" error /></div>
         <div className={W}><TextField label="라벨" defaultValue="입력 값" help="도움말" disabled /></div>

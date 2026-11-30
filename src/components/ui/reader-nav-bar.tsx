@@ -45,8 +45,8 @@ function NavButton({ icon, label, href }: { icon: IconName; label: string; href?
     );
   }
   return (
-    <span role="link" aria-disabled="true" aria-label={label} className={cx(base, "cursor-not-allowed text-ink-2 opacity-50")}>
-      <Icon name={icon} />
+    <span role="link" aria-disabled="true" aria-label={label} className={cx(base, "cursor-not-allowed text-ink")}>
+      <Icon name={icon} className="opacity-30" />
     </span>
   );
 }

@@ -52,6 +52,9 @@
   --size-control: 48px;
   --size-hit: 44px;
 
+  /* 그림자: Figma Dialog drop-shadow(0 12 16, scrim 18%). 두 모드에서 scrim 값이 같다. */
+  --shadow-dialog: 0 12px 16px color-mix(in srgb, var(--color-scrim) 18%, transparent);
+
   /* 서체: next/font가 <html>에 붙이는 변수(src/lib/fonts.ts). 유틸리티 font-sans·font-serif·font-logo */
   --font-sans: var(--font-ibm-plex-sans-kr), sans-serif;
   --font-serif: var(--font-noto-serif-kr), serif;

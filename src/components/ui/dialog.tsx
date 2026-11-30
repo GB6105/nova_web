@@ -35,7 +35,7 @@ export function Dialog({ open, onClose, title, body, cancel = "취소", confirm 
       onClose={onClose}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
-      className="m-auto w-[calc(100%-2*var(--space-md))] max-w-78 flex-col gap-(--space-sm) rounded-lg bg-paper px-(--space-xl) pt-(--space-xl) pb-(--space-lg) text-ink shadow-lg backdrop:bg-scrim/60 open:flex"
+      className="m-auto w-[calc(100%-2*var(--space-md))] max-w-78 flex-col gap-(--space-sm) rounded-lg bg-paper px-(--space-xl) pt-(--space-xl) pb-(--space-lg) text-ink shadow-dialog backdrop:bg-scrim/60 open:flex"
     >
       <h2 id={titleId} className="nova-title">
         {title}
