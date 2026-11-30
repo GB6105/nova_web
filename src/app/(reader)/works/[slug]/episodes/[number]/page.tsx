@@ -228,7 +228,7 @@ function Column({ children }: { children: React.ReactNode }) {
   return (
     <main className="safe-x-lg pt-(--space-xl)">
       <div className="mx-auto flex max-w-read flex-col gap-(--space-xl) pb-[calc(2*var(--size-control))]">
-        <SignupDoneNotice inline />
+        <SignupDoneNotice />
         {children}
       </div>
       <div aria-hidden className="safe-bottom box-content h-(--space-2xl)" />

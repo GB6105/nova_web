@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TopBar } from "@/components/ui/top-bar";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TextField } from "@/components/ui/text-field";
 import { ToggleRow } from "@/components/ui/toggle-row";
@@ -16,6 +17,7 @@ import {
   NICKNAME_PATTERN,
   nextStep,
   prevStep,
+  encodeSignupDone,
   SIGNUP_DONE_KEY,
   signupErrorMessage,
   toggleAll,
@@ -45,12 +47,38 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const nicknameRef = useRef<HTMLInputElement>(null);
   const firstRender = useRef(true);
+  // 가입 요청이 겹치지 않도록 막는 플래그(state는 렌더 뒤에 반영되어 빠른 두 번 클릭을 못 막는다).
+  const submittingRef = useRef(false);
+  // 서버가 닉네임을 거부해 닉네임 단계로 돌아올 때는 제목 대신 입력란에 포커스를 준다.
+  const focusNicknameOnReturn = useRef(false);
+
+  // 단계마다 history 항목을 쌓고 popstate로 단계를 되돌린다. 브라우저·안드로이드 뒤로가기가 가입 화면을 떠나지 않고
+  // 이전 단계로 가며, 첫 단계에서 뒤로가기를 누르면 원래대로 화면을 떠난다(입력 상태는 그때 사라진다).
+  useEffect(() => {
+    window.history.replaceState({ ...(window.history.state ?? {}), signupStep: "terms" }, "", window.location.href);
+    function onPopState(event: PopStateEvent) {
+      const target = event.state?.signupStep;
+      if (target === "terms" || target === "nickname" || target === "mail") {
+        // 서버가 닉네임을 거부해 돌아오는 경우(focusNicknameOnReturn)에는 방금 정한 오류 문구를 지우지 않는다.
+        if (!focusNicknameOnReturn.current) setFormError(null);
+        setStep(target);
+      }
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   // 단계가 바뀌면 포커스를 새 단계의 제목으로 옮긴다(첫 화면 제외).
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
+      return;
+    }
+    if (step === "nickname" && focusNicknameOnReturn.current) {
+      focusNicknameOnReturn.current = false;
+      nicknameRef.current?.focus();
       return;
     }
     headingRef.current?.focus();
@@ -90,16 +118,26 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
   const nicknameError = check.status === "done" && check.code !== "ok" ? NICKNAME_MESSAGE[check.code] : null;
   const prev = prevStep(step);
 
+  // 이전 단계는 history를 따라 돌아간다(popstate가 단계를 바꾼다).
+  const goBack = () => window.history.back();
+
   function goNext() {
     const target = nextStep(step);
     if (target) {
       setFormError(null);
+      window.history.pushState({ ...(window.history.state ?? {}), signupStep: target }, "", window.location.href);
       setStep(target);
     }
   }
 
   async function register(marketingAgreed: boolean) {
-    if (submitting) return;
+    if (submittingRef.current) return;
+    // 필수 동의가 빠졌으면 약관 단계로 돌려보낸다(화면에서 막고 있지만 제출 함수에서도 다시 확인한다).
+    if (!allRequiredChecked(consents)) {
+      setStep("terms");
+      return;
+    }
+    submittingRef.current = true;
     setSubmitting(true);
     setFormError(null);
 
@@ -120,12 +158,22 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
     }
 
     if (error && !error.message.includes("already onboarded")) {
+      submittingRef.current = false;
       setSubmitting(false);
       if (isNicknameUnavailable(error.message)) {
-        // 검사 뒤에 다른 사람이 같은 닉네임을 가져간 경우: 닉네임 단계로 돌려보내 오류를 보인다.
-        if (typed) setRemote({ value: typed, result: "taken" });
-        setFormError(typed ? null : signupErrorMessage(error.message));
-        setStep("nickname");
+        // 서버가 닉네임을 거부한 경우: 다시 확인해 실제 사유(형식·금칙어·사용 중)를 보이고 닉네임 단계로 돌려보낸다.
+        if (typed) {
+          const { data } = await supabase.rpc("nickname_check", { p: typed });
+          const reason = data && data !== "ok" ? (data as NicknameCode) : "taken";
+          setRemote({ value: typed, result: reason });
+          setFormError(null);
+        } else {
+          setFormError(signupErrorMessage(error.message));
+        }
+        focusNicknameOnReturn.current = true;
+        // 메일 단계에서 왔다면 history도 한 단계 되돌려 이전 단계 항목과 맞춘다.
+        if (window.history.state?.signupStep === "mail") goBack();
+        else setStep("nickname");
         return;
       }
       setFormError(signupErrorMessage(error.message));
@@ -133,7 +181,7 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
     }
     // 돌아간 화면에서 가입 완료 안내를 한 번 보이도록 플래그를 남긴다(URL은 그대로).
     try {
-      sessionStorage.setItem(SIGNUP_DONE_KEY, "1");
+      sessionStorage.setItem(SIGNUP_DONE_KEY, encodeSignupDone(next, Date.now()));
     } catch {
       // 저장소를 못 쓰면 안내만 생략된다.
     }
@@ -151,12 +199,16 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
           title="가입"
           titleAs="p"
           backHref="/"
-          onBack={prev ? () => (setFormError(null), setStep(prev)) : undefined}
+          onBack={prev ? goBack : undefined}
         />
       </div>
       <main className="page-x pt-(--space-lg) pb-(--space-2xl) lg:flex lg:justify-center lg:px-(--space-2xl) lg:py-(--space-3xl)">
-        <div className="mx-auto w-full max-w-120 lg:rounded-lg lg:border lg:border-rule lg:bg-paper lg:p-(--space-2xl)">
+        <div className="mx-auto w-full max-w-card lg:rounded-lg lg:border lg:border-rule lg:bg-paper lg:p-(--space-2xl)">
           <div className="flex flex-col gap-(--space-lg)">
+            {/* 모바일은 상단바 뒤로 버튼이 있고, 데스크톱(상단바 없음)에서는 카드 안에서 이전 단계로 돌아간다. */}
+            {prev && (
+              <IconButton icon="back" label="이전 단계" onClick={goBack} className="-mt-(--space-xs) -ml-(--space-xs) hidden self-start lg:inline-flex" />
+            )}
             <div className="flex flex-col gap-(--space-xs)">
               <h1 ref={headingRef} tabIndex={-1} className="nova-title text-ink outline-none">
                 {copy.title}
@@ -175,6 +227,7 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
               >
                 <Checkbox
                   label="모두 동의"
+                  mixed={!allRequiredChecked(consents) && (consents.age14 || consents.terms || consents.privacy)}
                   checked={allRequiredChecked(consents)}
                   onChange={() => setConsents(toggleAll(consents))}
                 />
@@ -224,6 +277,8 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
                     setNickname(e.target.value);
                     setFormError(null);
                   }}
+                  ref={nicknameRef}
+                  helpLive
                   placeholder={placeholder ?? "닉네임"}
                   maxLength={12}
                   autoComplete="off"
@@ -272,10 +327,15 @@ export function OnboardingForm({ placeholder, next }: { placeholder: string | nu
                   </p>
                 )}
                 <div className="flex flex-col gap-(--space-xs)">
-                  <Button type="submit" disabled={submitting} className="w-full">
+                  <Button type="submit" aria-disabled={submitting || undefined} className="w-full">
                     {submitting ? "가입 중…" : "가입 완료"}
                   </Button>
-                  <Button variant="ghost" disabled={submitting} onClick={() => void register(false)} className="w-full">
+                  <Button
+                    variant="ghost"
+                    aria-disabled={submitting || undefined}
+                    onClick={() => void register(false)}
+                    className="w-full"
+                  >
                     알림 없이 가입
                   </Button>
                 </div>

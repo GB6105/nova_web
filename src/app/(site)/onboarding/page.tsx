@@ -47,7 +47,7 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboardi
 function OnboardingSkeleton() {
   return (
     <div aria-hidden="true" className="page-x pt-(--space-lg) lg:bg-paper-2 lg:py-(--space-3xl)">
-      <div className="mx-auto h-64 w-full max-w-120 animate-pulse rounded-lg bg-paper-2 lg:bg-paper" />
+      <div className="mx-auto min-h-[calc(var(--size-control)*5)] w-full max-w-card animate-pulse rounded-lg bg-paper-2 lg:bg-paper" />
     </div>
   );
 }

@@ -60,4 +60,29 @@ export function signupErrorMessage(message: string): string {
 }
 
 // 가입을 마친 직후 돌아간 화면에 안내(Notice)를 한 번 보이기 위한 sessionStorage 플래그(URL을 더럽히지 않는다).
+// 값은 돌아갈 경로(쿼리·해시 제외)와 시각이다. 경로가 맞고 몇 분 안일 때만 보여, 오래 남은 플래그가 엉뚱한 화면에 뜨지 않게 한다.
 export const SIGNUP_DONE_KEY = "nova.signup.done";
+export const SIGNUP_DONE_TTL_MS = 3 * 60 * 1000;
+
+export function encodeSignupDone(next: string, now: number): string {
+  let path = "/";
+  // 같은 사이트 경로(/로 시작, //·/\ 제외)만 쓴다. 그 밖의 값은 홈으로 본다.
+  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return JSON.stringify({ path, at: now });
+  try {
+    path = new URL(next, "http://nova.invalid").pathname;
+  } catch {
+    // next가 이상하면 홈으로 본다.
+  }
+  return JSON.stringify({ path, at: now });
+}
+
+export function shouldShowSignupDone(raw: string | null, pathname: string, now: number): boolean {
+  if (!raw) return false;
+  try {
+    const data = JSON.parse(raw) as { path?: unknown; at?: unknown };
+    if (typeof data.path !== "string" || typeof data.at !== "number") return false;
+    return data.path === pathname && now - data.at >= 0 && now - data.at <= SIGNUP_DONE_TTL_MS;
+  } catch {
+    return false;
+  }
+}

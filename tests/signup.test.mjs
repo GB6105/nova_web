@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   allRequiredChecked,
+  encodeSignupDone,
   canLeaveNicknameStep,
   isNicknameUnavailable,
   nextStep,
   NICKNAME_PATTERN,
   prevStep,
+  shouldShowSignupDone,
+  SIGNUP_DONE_TTL_MS,
   signupErrorMessage,
   toggleAll,
 } from "../src/lib/signup.ts";
@@ -53,4 +56,17 @@ test("가입 오류 문구", () => {
   assert.match(signupErrorMessage("nickname not available"), /닉네임/);
   assert.match(signupErrorMessage("age 14+ required"), /14세/);
   assert.match(signupErrorMessage("boom"), /가입을 완료하지 못했어요/);
+});
+
+test("가입 완료 플래그: 경로가 맞고 몇 분 안일 때만 보인다", () => {
+  const now = 1_000_000;
+  const raw = encodeSignupDone("/works/a/episodes/0?x=1#end", now);
+  assert.equal(shouldShowSignupDone(raw, "/works/a/episodes/0", now + 1000), true);
+  assert.equal(shouldShowSignupDone(raw, "/works", now + 1000), false); // 다른 경로
+  assert.equal(shouldShowSignupDone(raw, "/works/a/episodes/0", now + SIGNUP_DONE_TTL_MS + 1), false); // 오래됨
+  assert.equal(shouldShowSignupDone(raw, "/works/a/episodes/0", now - 1), false); // 시계가 거꾸로
+  assert.equal(shouldShowSignupDone(null, "/", now), false);
+  assert.equal(shouldShowSignupDone("1", "/", now), false); // 옛 형식·깨진 값
+  assert.equal(shouldShowSignupDone('{"path":1,"at":"x"}', "/", now), false);
+  assert.equal(shouldShowSignupDone(encodeSignupDone("//evil.com/x", now), "/x", now), false);
 });

@@ -55,6 +55,8 @@
   /* 레이아웃 폭 (지시서 4장 데스크톱): 본문 최대 1040, 열람·댓글·약관 680. max-w-page·max-w-read */
   --container-page: 1040px;
   --container-read: 680px;
+  /* 가입 화면 가운데 카드(Figma W-C): max-w-card */
+  --container-card: 480px;
 
   /* 그림자: Figma Dialog drop-shadow(0 12 16, scrim 18%). 두 모드에서 scrim 값이 같다. */
   --shadow-dialog: 0 12px 16px color-mix(in srgb, var(--color-scrim) 18%, transparent);
