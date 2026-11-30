@@ -2,7 +2,7 @@
 
 import { Icon } from "@/components/ui/icon";
 import { NAV_BUTTON_CLASS } from "@/components/ui/reader-nav-bar";
-import { OPEN_GATE_EVENT } from "@/components/reader-gate";
+import { OPEN_GATE_EVENT } from "@/lib/gate-state";
 
 // 하단 바의 다음화(›): 비회원이 프롤로그에서 누르면 이동 대신 게이트를 연다.
 export function GateNextButton() {

@@ -17,11 +17,13 @@ type RatingInputProps = {
   onChange?: (value: number) => void;
   onConfirm?: (value: number) => void | Promise<void>;
   disabled?: boolean;
+  // 이미 남긴 평점을 보여 줄 때: 버튼을 감추고 별을 잠근다(수정 불가).
+  confirmed?: boolean;
 };
 
 const STARS = [1, 2, 3, 4, 5] as const;
 
-export function RatingInput({ value, defaultValue = 0, onChange, onConfirm, disabled = false }: RatingInputProps) {
+export function RatingInput({ value, defaultValue = 0, onChange, onConfirm, disabled = false, confirmed = false }: RatingInputProps) {
   const name = useId();
   const [inner, setInner] = useState(defaultValue);
   const [pending, setPending] = useState(false);
@@ -49,7 +51,7 @@ export function RatingInput({ value, defaultValue = 0, onChange, onConfirm, disa
   }
 
   return (
-    <fieldset disabled={disabled} className="flex flex-col items-start gap-(--space-md)">
+    <fieldset disabled={disabled || confirmed} className="flex flex-col items-start gap-(--space-md)">
       <legend className="sr-only">평점</legend>
       <div className="flex">
         {STARS.map((n) => (
@@ -59,7 +61,7 @@ export function RatingInput({ value, defaultValue = 0, onChange, onConfirm, disa
               "flex size-(--size-control) items-center justify-center",
               "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
               n <= current ? "text-accent" : "text-ink-2",
-              disabled ? "cursor-not-allowed" : "cursor-pointer",
+              disabled || confirmed ? "cursor-not-allowed" : "cursor-pointer",
             )}
           >
             <input
@@ -75,9 +77,11 @@ export function RatingInput({ value, defaultValue = 0, onChange, onConfirm, disa
           </label>
         ))}
       </div>
-      <Button variant="primary" disabled={disabled || current === 0} aria-disabled={pending || undefined} onClick={confirm}>
-        {current === 0 ? "별점을 골라 주세요" : `${current}점으로 남기기`}
-      </Button>
+      {!confirmed && (
+        <Button variant="primary" disabled={disabled || current === 0} aria-disabled={pending || undefined} onClick={confirm}>
+          {current === 0 ? "별점을 골라 주세요" : `${current}점으로 남기기`}
+        </Button>
+      )}
     </fieldset>
   );
 }

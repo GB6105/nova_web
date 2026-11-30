@@ -22,6 +22,11 @@ type VisibleComment = {
   liked?: boolean;
   edited?: boolean;
   mine?: boolean;
+  // 달린 답글 수. 0이면 '답글 달기', 1 이상이면 '답글 N개'(눌러서 답글 화면으로 간다).
+  replyCount?: number;
+  // 답글 버튼을 숨긴다(원댓글만 답글을 받는 구조에서 쓰지 않는 경우).
+  hideReply?: boolean;
+  likeBusy?: boolean;
   onLike?: () => void;
   onReply?: () => void;
   onEdit?: () => void;
@@ -60,6 +65,9 @@ export function CommentItem(props: CommentItemProps) {
     liked = false,
     edited = false,
     mine = false,
+    replyCount = 0,
+    hideReply = false,
+    likeBusy = false,
     onLike,
     onReply,
     onEdit,
@@ -82,6 +90,7 @@ export function CommentItem(props: CommentItemProps) {
         <button
           type="button"
           aria-pressed={liked}
+          aria-disabled={likeBusy || undefined}
           onClick={onLike}
           className={cx(
             "nova-meta flex min-h-(--size-hit) min-w-(--size-hit) items-center gap-(--space-2xs)",
@@ -92,15 +101,17 @@ export function CommentItem(props: CommentItemProps) {
           <Icon name={liked ? "heart-fill" : "heart"} size={18} />
           좋아요 {likeCount}
         </button>
-        <button type="button" onClick={onReply} className={TEXT_BUTTON}>
-          답글 달기
-        </button>
+        {!hideReply && (
+          <button type="button" onClick={onReply} className={TEXT_BUTTON}>
+            {replyCount > 0 ? `답글 ${replyCount}개` : "답글 달기"}
+          </button>
+        )}
         {mine && (
           <div className="-mr-(--space-xs) ml-auto flex items-center">
-            <button type="button" onClick={onEdit} className={TEXT_BUTTON}>
+            <button type="button" onClick={onEdit} data-comment-action="edit" className={TEXT_BUTTON}>
               수정
             </button>
-            <button type="button" onClick={onDelete} className={TEXT_BUTTON}>
+            <button type="button" onClick={onDelete} data-comment-action="delete" className={TEXT_BUTTON}>
               삭제
             </button>
           </div>
