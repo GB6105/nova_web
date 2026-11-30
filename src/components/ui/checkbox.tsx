@@ -11,10 +11,12 @@ type CheckboxProps = Omit<ComponentProps<"input">, "type" | "className" | "child
   required?: boolean;
   // '보기' 링크(약관 전문). 없으면 링크를 그리지 않는다.
   viewHref?: string;
+  // 약관 전문을 새 탭으로 연다(입력 중인 폼 상태를 보존). 새 탭임을 보조 기술에도 알린다.
+  viewNewTab?: boolean;
   className?: string;
 };
 
-export function Checkbox({ label, required = false, viewHref, id, className, ...rest }: CheckboxProps) {
+export function Checkbox({ label, required = false, viewHref, viewNewTab = false, id, className, ...rest }: CheckboxProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   return (
@@ -42,7 +44,8 @@ export function Checkbox({ label, required = false, viewHref, id, className, ...
       {viewHref && (
         <Link
           href={viewHref}
-          aria-label={`${label} 보기`}
+          aria-label={viewNewTab ? `${label} 보기 (새 탭)` : `${label} 보기`}
+          {...(viewNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           className="nova-meta inline-flex min-h-(--size-hit) min-w-(--size-hit) shrink-0 items-center justify-end text-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           보기

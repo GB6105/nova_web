@@ -9,18 +9,9 @@ import { OnboardingForm } from "./onboarding-form";
 
 export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (
-    <>
-      <MobileTopBar type="back" title="가입 마무리" backHref="/" />
-      <main className="page-x mx-auto w-full max-w-screen-sm py-8">
-        <h1 className="text-2xl font-bold">가입을 마무리해 주세요</h1>
-        <p className="mt-2 text-[15px] leading-6 text-black/70 dark:text-white/70">
-          서비스에서 쓸 닉네임을 정하고 약관에 동의하면 가입이 끝나요. 카카오 프로필(이름·사진)은 쓰지 않습니다.
-        </p>
-        <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-2xl bg-black/5 dark:bg-white/5" />}>
-          <Onboarding searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </>
+    <Suspense fallback={<OnboardingSkeleton />}>
+      <Onboarding searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -30,10 +21,16 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboardi
 
   if (!viewer.userId) {
     return (
-      <div className="mt-8 space-y-3">
-        <p className="text-[15px]">먼저 카카오로 로그인해 주세요.</p>
-        <KakaoLoginButton next={next} />
-      </div>
+      <>
+        <MobileTopBar type="back" title="가입" titleAs="p" backHref="/" />
+        <main className="page-x mx-auto w-full max-w-screen-sm py-(--space-xl)">
+          <div className="flex flex-col gap-(--space-lg)">
+            <h1 className="nova-title text-ink">카카오로 시작해 주세요</h1>
+            <p className="nova-body text-ink-2">로그인한 뒤 닉네임을 정하고 약관에 동의하면 가입이 끝나요.</p>
+            <KakaoLoginButton next={next} />
+          </div>
+        </main>
+      </>
     );
   }
   if (viewer.nickname) redirect(next);
@@ -45,4 +42,12 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboardi
   if (error) console.error("generate_nickname failed", error.message);
 
   return <OnboardingForm placeholder={placeholder ?? null} next={next} />;
+}
+
+function OnboardingSkeleton() {
+  return (
+    <div aria-hidden="true" className="page-x pt-(--space-lg) lg:bg-paper-2 lg:py-(--space-3xl)">
+      <div className="mx-auto h-64 w-full max-w-120 animate-pulse rounded-lg bg-paper-2 lg:bg-paper" />
+    </div>
+  );
 }

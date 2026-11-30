@@ -10,6 +10,7 @@ import { ReaderGate } from "@/components/reader-gate";
 import { ReaderSettingsButton } from "@/components/reader-settings";
 import { ReaderTop } from "@/components/reader-top";
 import { ScrollToHash } from "@/components/scroll-to-hash";
+import { SignupDoneNotice } from "@/components/signup-done-notice";
 import { buttonClassName } from "@/components/ui/button";
 import { ReaderNavBar } from "@/components/ui/reader-nav-bar";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -226,7 +227,10 @@ async function EpisodeReader({ params }: { params: Params }) {
 function Column({ children }: { children: React.ReactNode }) {
   return (
     <main className="safe-x-lg pt-(--space-xl)">
-      <div className="mx-auto flex max-w-read flex-col gap-(--space-xl) pb-[calc(2*var(--size-control))]">{children}</div>
+      <div className="mx-auto flex max-w-read flex-col gap-(--space-xl) pb-[calc(2*var(--size-control))]">
+        <SignupDoneNotice inline />
+        {children}
+      </div>
       <div aria-hidden className="safe-bottom box-content h-(--space-2xl)" />
     </main>
   );
