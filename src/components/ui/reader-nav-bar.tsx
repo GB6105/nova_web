@@ -18,7 +18,7 @@ type ReaderNavBarProps = {
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function Count({ icon, href, label, children }: { icon: IconName; href?: string; label?: string; children: React.ReactNode }) {
+function Count({ icon, href, children }: { icon: IconName; href?: string; children: React.ReactNode }) {
   const cls = cx("flex min-h-(--size-hit) w-18 items-center gap-(--space-2xs) text-ink", FOCUS);
   const inner = (
     <>
@@ -27,13 +27,11 @@ function Count({ icon, href, label, children }: { icon: IconName; href?: string;
     </>
   );
   return href ? (
-    <Link href={href} aria-label={label} className={cls}>
+    <Link href={href} className={cls}>
       {inner}
     </Link>
   ) : (
-    <span aria-label={label} className={cls}>
-      {inner}
-    </span>
+    <span className={cls}>{inner}</span>
   );
 }
 
@@ -73,8 +71,11 @@ export function ReaderNavBar({
     >
       <div className="flex items-center justify-between py-(--space-sm)">
         <div className="flex items-center">
-          <Count icon="chat" href={commentsHref} label={`댓글 ${commentCount}개`}>
+          <Count icon="chat" href={commentsHref}>
+            {/* 아이콘은 aria-hidden이라 숫자만 읽히지 않도록 '댓글 N개'를 화면 밖 글자로 보탠다 */}
+            <span className="sr-only">댓글 </span>
             {commentCount}
+            <span className="sr-only">개</span>
           </Count>
           <Count icon="star" href={ratingHref}>
             평가

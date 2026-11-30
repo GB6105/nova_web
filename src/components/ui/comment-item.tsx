@@ -14,8 +14,8 @@ type VisibleComment = {
   nickname: string;
   body: string;
   date: string;
-  // <time dateTime>에 넣을 ISO 시각
-  dateTime?: string;
+  // <time dateTime>에 넣을 ISO 시각(comment_feed.created_at)
+  dateTime: string;
   best?: boolean;
   author?: boolean;
   likeCount?: number;

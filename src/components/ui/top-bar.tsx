@@ -4,8 +4,8 @@ import { cx } from "@/lib/cx";
 import { IconLink } from "./icon-button";
 
 // Figma TopBar (37:24). Type=Home(로고 + 검색·메뉴) / Back(뒤로 + 화면 제목 + 선택적 더보기). 높이 56.
-// 메뉴·더보기 버튼은 슬롯(menu·action)으로 받는다. 서버 컴포넌트 화면에서도 클라이언트 버튼을 끼울 수 있다
-// (예: <IconButton icon="menu" label="메뉴" onClick=… />). 슬롯이 없으면 그 자리를 그리지 않는다.
+// 메뉴·더보기 버튼은 슬롯(menu·action)으로 받는다. 동작이 있는 버튼은 "use client" 파일의 컴포넌트
+// (예: <MenuButton />, 안에서 IconButton에 onClick을 단다)를 넣는다. 슬롯이 없으면 그 자리를 그리지 않는다.
 // 좌우는 노치(가로 모드) safe-area만큼 더 띄운다. 화면 위에 고정할 때는 감싸는 쪽이 safe-top을 준다.
 const BAR = "flex h-14 items-center border-b border-rule bg-paper";
 

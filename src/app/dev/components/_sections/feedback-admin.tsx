@@ -22,17 +22,17 @@ export function FeedbackAdminSection() {
       <CatalogSection title="피드백">
         <CatalogItem name="CommentItem default / best / author / author+best / deleted / hidden" node="39:144">
           <div className="flex w-full max-w-82 flex-col gap-(--space-sm)">
-            <CommentItem nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={0} />
-            <CommentItem best nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={12} liked />
-            <CommentItem author nickname="닉네임" date="11월 30일" body="댓글 내용" likeCount={0} />
-            <CommentItem author best nickname="닉네임" date="11월 30일" body="작가 원댓글이 베스트" likeCount={15} />
+            <CommentItem nickname="닉네임" date="11월 30일" dateTime="2026-11-30T09:00:00+09:00" body="댓글 내용" likeCount={0} />
+            <CommentItem best nickname="닉네임" date="11월 30일" dateTime="2026-11-30T09:00:00+09:00" body="댓글 내용" likeCount={12} liked />
+            <CommentItem author nickname="닉네임" date="11월 30일" dateTime="2026-11-30T09:00:00+09:00" body="댓글 내용" likeCount={0} />
+            <CommentItem author best nickname="닉네임" date="11월 30일" dateTime="2026-11-30T09:00:00+09:00" body="작가 원댓글이 베스트" likeCount={15} />
             <CommentItem state="deleted" />
             <CommentItem state="hidden" />
           </div>
         </CatalogItem>
         <CatalogItem name="CommentItem mine + 수정됨" node="39:144 (mine)">
           <div className="w-full max-w-82">
-            <CommentItem nickname="닉네임" date="11월 30일" body="댓글 내용" mine edited />
+            <CommentItem nickname="닉네임" date="11월 30일" dateTime="2026-11-30T09:00:00+09:00" body="댓글 내용" mine edited />
           </div>
         </CatalogItem>
         <CatalogItem name="RatingInput value 0 / 4" node="39:177">
