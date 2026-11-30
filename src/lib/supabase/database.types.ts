@@ -679,8 +679,10 @@ export type Database = {
           is_best: boolean | null
           is_mine: boolean | null
           like_count: number | null
+          liked_by_me: boolean | null
           nickname: string | null
           parent_id: string | null
+          reply_count: number | null
           state: string | null
         }
         Relationships: [
@@ -783,7 +785,12 @@ export type Database = {
       nickname_check: { Args: { p: string }; Returns: string }
       nickname_format_ok: { Args: { p: string }; Returns: boolean }
       prepare_withdrawal: { Args: { p_user: string }; Returns: undefined }
+      set_marketing_consent: { Args: { p_agreed: boolean }; Returns: boolean }
       strip_kakao_profile: { Args: { p: Json }; Returns: Json }
+      withdraw_reserve_and_snapshot: {
+        Args: { p_nickname: string; p_user: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

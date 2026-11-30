@@ -6,12 +6,9 @@ import { KakaoLoginButton } from "@/components/kakao-login-button";
 import { useHydrated, useIsDesktop } from "@/components/use-is-desktop";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button, buttonClassName } from "@/components/ui/button";
-import { gateStartsOpen, shouldAutoOpenGate, type GateContext } from "@/lib/gate-state";
+import { gateStartsOpen, OPEN_GATE_EVENT, shouldAutoOpenGate, type GateContext } from "@/lib/gate-state";
 import { EPISODE_END_ID, onboardingPath } from "@/lib/paths";
 import type { GateReason } from "@/lib/reader";
-
-// 하단 바의 다음화(›)가 이 이벤트로 게이트를 연다(GateNextButton).
-export const OPEN_GATE_EVENT = "nova:open-gate";
 
 type Props = {
   reason: GateReason;

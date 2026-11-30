@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
+import { CommentsPreview } from "@/components/comments-preview";
+import { EpisodeRating } from "@/components/episode-rating";
 import { FeedbackForm } from "@/components/feedback-form";
 import { GateNextButton } from "@/components/gate-next-button";
 import { ProgressTracker } from "@/components/progress-tracker";
@@ -16,7 +18,9 @@ import { ReaderNavBar } from "@/components/ui/reader-nav-bar";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { EPISODE_END_ID, episodePath, workPath } from "@/lib/paths";
-import { gateReason, resolveEndState, type EndState } from "@/lib/reader";
+import { endExtras } from "@/lib/comments";
+import { loadPreviewComment } from "@/lib/comment-data";
+import { gateReason, resolveEndState } from "@/lib/reader";
 import { getViewer } from "@/lib/viewer";
 
 type Params = PageProps<"/works/[slug]/episodes/[number]">["params"];
@@ -101,7 +105,7 @@ async function EpisodeReader({ params }: { params: Params }) {
 
   // 본문은 episode_bodies에서만 읽는다. 권한이 없으면 RLS가 행을 주지 않는다(= 게이트).
   // 댓글 수는 comment_feed에서 보이는 댓글만 센다(삭제·숨김 제외). 읽은 위치는 회원만 읽는다.
-  const [bodyRes, commentsRes, progressRes] = await Promise.all([
+  const [bodyRes, commentsRes, progressRes, ownRatingRes, statsRes, preview] = await Promise.all([
     supabase.from("episode_bodies").select("body").eq("episode_id", current.id).maybeSingle(),
     supabase
       .from("comment_feed")
@@ -116,10 +120,18 @@ async function EpisodeReader({ params }: { params: Params }) {
           .eq("episode_id", current.id)
           .maybeSingle()
       : null,
+    // 평점: 내 점수(ratings는 본인 행만 읽힘)와 회차 통계(평균은 평가 10개 이상일 때만 값이 있다)
+    isMember && viewer.userId
+      ? supabase.from("ratings").select("score").eq("episode_id", current.id).eq("user_id", viewer.userId).maybeSingle()
+      : null,
+    supabase.from("episode_rating_stats").select("rating_count, rating_avg").eq("episode_id", current.id).maybeSingle(),
+    loadPreviewComment(supabase, current.id),
   ]);
   if (bodyRes.error) throw bodyRes.error;
   if (commentsRes.error) throw commentsRes.error;
   if (progressRes?.error) throw progressRes.error;
+  if (ownRatingRes?.error) throw ownRatingRes.error;
+  if (statsRes.error) throw statsRes.error;
   const bodyRow = bodyRes.data;
   const commentCount = commentsRes.count ?? 0;
 
@@ -136,7 +148,8 @@ async function EpisodeReader({ params }: { params: Params }) {
   const nav = (hasEnd: boolean) => (
     <ReaderNavBar
       commentCount={commentCount}
-      ratingHref={hasEnd ? `#${EPISODE_END_ID}` : undefined}
+      commentsHref={`${episodePath(work.slug, current.number)}/comments`}
+      ratingHref={hasEnd ? (isMember ? "#episode-rating" : `#${EPISODE_END_ID}`) : undefined}
       prevHref={prev ? episodePath(work.slug, prev.number) : undefined}
       nextHref={next && !nextLocked ? episodePath(work.slug, next.number) : undefined}
       nextSlot={nextLocked ? <GateNextButton /> : undefined}
@@ -188,6 +201,12 @@ async function EpisodeReader({ params }: { params: Params }) {
 
   const endState = resolveEndState({ viewer, slug: work.slug, current, next });
   const endLabel = current.is_prologue ? "프롤로그 끝" : `${current.number}화 끝`;
+  const extras = endExtras({ isMember, isLatest: next === null });
+  const base = episodePath(work.slug, current.number);
+  const commentViewer = {
+    kind: isMember ? ("member" as const) : viewer.userId ? ("incomplete" as const) : ("guest" as const),
+    userId: viewer.userId,
+  };
 
   return (
     <>
@@ -201,10 +220,35 @@ async function EpisodeReader({ params }: { params: Params }) {
             </p>
           ))}
         </article>
-        <section id={EPISODE_END_ID} aria-label="회차 끝" className="scroll-mt-[calc(var(--size-control)+var(--space-xl))] space-y-(--space-md)">
+        <section
+          id={EPISODE_END_ID}
+          aria-label="회차 끝"
+          className="flex scroll-mt-[calc(var(--size-control)+var(--space-xl))] flex-col gap-(--space-xl)"
+        >
           <ScrollToHash id={EPISODE_END_ID} />
           <p className="nova-meta text-center text-ink-2">{endLabel}</p>
-          <EpisodeEnd state={endState} episodeId={current.id} userId={viewer.userId} />
+          {endState.kind === "gate" && <ReaderGate reason={endState.reason} next={endState.next} context={endState.context} />}
+          {extras.rating && viewer.userId && (
+            <div id="episode-rating" className="scroll-mt-[calc(var(--size-control)+var(--space-xl))]">
+              <EpisodeRating
+                episodeId={current.id}
+                userId={viewer.userId}
+                initialScore={ownRatingRes?.data?.score ?? null}
+                average={statsRes.data?.rating_avg ?? null}
+                count={statsRes.data?.rating_count ?? 0}
+              />
+            </div>
+          )}
+          {extras.feedback && viewer.userId && <FeedbackForm episodeId={current.id} userId={viewer.userId} />}
+          {extras.commentsPreview && (
+            <CommentsPreview
+              comment={preview.row}
+              viewer={commentViewer}
+              count={commentCount}
+              base={base}
+              next={`${base}#${EPISODE_END_ID}`}
+            />
+          )}
           <Link href={workPath(work.slug)} className={buttonClassName({ variant: "ghost", className: "w-full" })}>
             목록으로
           </Link>
@@ -234,26 +278,6 @@ function Column({ children }: { children: React.ReactNode }) {
       <div aria-hidden className="safe-bottom box-content h-(--space-2xl)" />
     </main>
   );
-}
-
-function EpisodeEnd({ state, episodeId, userId }: { state: EndState; episodeId: string; userId: string | null }) {
-  switch (state.kind) {
-    case "next":
-      return (
-        <Link
-          href={state.href}
-          className="flex min-h-14 w-full flex-col items-center justify-center rounded-full bg-accent px-(--space-xl) py-(--space-xs) text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <span className="nova-control">다음화</span>
-          <span className="nova-meta max-w-full truncate opacity-80">{state.title}</span>
-        </Link>
-      );
-    case "feedback":
-      // feedback 상태는 회원일 때만 나오므로 userId가 있다.
-      return userId ? <FeedbackForm episodeId={episodeId} userId={userId} /> : null;
-    case "gate":
-      return <ReaderGate reason={state.reason} next={state.next} context={state.context} />;
-  }
 }
 
 function ReaderSkeleton() {

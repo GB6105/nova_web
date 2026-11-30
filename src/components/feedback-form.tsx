@@ -1,36 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { TextArea } from "@/components/ui/text-area";
+import { FEEDBACK_MAX, canSubmitText, feedbackErrorMessage } from "@/lib/comments";
 import { createClient } from "@/lib/supabase/client";
 
-const MAX_LENGTH = 2000;
-
-// DB 트리거(feedbacks_before_insert)가 돌려주는 사유를 안내 문구로 바꾼다.
-function feedbackErrorMessage(message: string): string {
-  if (message.includes("too fast")) return "잠시 후(10초) 다시 보내 주세요.";
-  if (message.includes("feedback is closed")) return "다음 화가 공개되어 이 회차의 피드백은 마감되었습니다.";
-  if (message.includes("banned word")) return "사용할 수 없는 단어가 들어 있습니다.";
-  return "보내지 못했습니다. 잠시 후 다시 시도해 주세요.";
-}
-
+// 최신 회차 끝에서 작가에게 보내는 의견(Figma D1·D2). 작가만 확인하고, 한 사람이 여러 번 보낼 수 있다.
+// 10초 간격 제한·다음 화 공개 시 마감·금칙어는 DB 트리거가 돌려주는 사유를 문구로 바꿔 보인다.
 export function FeedbackForm({ episodeId, userId }: { episodeId: string; userId: string }) {
   const [body, setBody] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
-
-  const trimmed = body.trim();
+  const busy = useRef(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!trimmed || status === "sending") return;
+    if (busy.current || !canSubmitText(body, FEEDBACK_MAX)) return;
+    busy.current = true;
     setStatus("sending");
     setError(null);
-    const { error } = await createClient()
+    const { error: err } = await createClient()
       .from("feedbacks")
-      .insert({ episode_id: episodeId, user_id: userId, body: trimmed });
-    if (error) {
+      .insert({ episode_id: episodeId, user_id: userId, body: body.trim() });
+    busy.current = false;
+    if (err) {
       setStatus("idle");
-      setError(feedbackErrorMessage(error.message));
+      setError(feedbackErrorMessage(err.message));
       return;
     }
     setBody("");
@@ -38,46 +35,41 @@ export function FeedbackForm({ episodeId, userId }: { episodeId: string; userId:
   }
 
   return (
-    <section aria-labelledby="feedback-title" className="rounded-2xl border border-black/10 p-5 dark:border-white/15">
-      <h2 id="feedback-title" className="text-lg font-bold">
-        최신 화까지 읽으셨어요
+    <section aria-labelledby="feedback-title" className="flex flex-col gap-(--space-xs)">
+      <h2 id="feedback-title" className="nova-item text-ink">
+        작가에게 의견 보내기
       </h2>
-      <p className="mt-2 text-[15px] leading-6 text-black/70 dark:text-white/70">
-        다음 화에 바라는 점을 작가에게 보내 주세요. 의견은 작가만 확인하며, 여러 번 보낼 수 있습니다.
-      </p>
-      <form onSubmit={submit} className="mt-4 space-y-3">
-        <label htmlFor="feedback-body" className="sr-only">
-          작가에게 보낼 의견
-        </label>
-        <textarea
-          id="feedback-body"
-          value={body}
-          onChange={(event) => {
-            setBody(event.target.value);
-            if (status === "sent") setStatus("idle");
-          }}
-          maxLength={MAX_LENGTH}
-          rows={4}
-          placeholder="이 장면이 좋았어요, 이 인물이 더 나왔으면…"
-          className="w-full resize-y rounded-xl border border-black/15 bg-transparent p-3 text-base leading-6 outline-none focus:border-black/50 dark:border-white/20 dark:focus:border-white/60"
-        />
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-black/50 dark:text-white/50">
-            {body.length}/{MAX_LENGTH}
-          </span>
-          <button
+      {status === "sent" ? (
+        <>
+          <div role="status">
+            <Notice>의견을 보냈어요. 작가에게만 전달돼요.</Notice>
+          </div>
+          <Button variant="ghost" onClick={() => setStatus("idle")} className="w-full">
+            의견 더 보내기
+          </Button>
+        </>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-(--space-xs)" noValidate>
+          <TextArea
+            aria-label="작가에게 보낼 의견"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            maxLength={FEEDBACK_MAX}
+            placeholder="작가에게만 보여요. 댓글로 공개되지 않아요."
+            error={Boolean(error)}
+            help={error ?? undefined}
+          />
+          <Button
             type="submit"
-            disabled={!trimmed || status === "sending"}
-            className="min-h-11 rounded-xl bg-black px-5 text-base font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-black"
+            variant="secondary"
+            disabled={!canSubmitText(body, FEEDBACK_MAX)}
+            aria-disabled={status === "sending" || undefined}
+            className="w-full"
           >
             {status === "sending" ? "보내는 중…" : "의견 보내기"}
-          </button>
-        </div>
-        <p aria-live="polite" className="text-sm">
-          {status === "sent" && <span className="text-emerald-700 dark:text-emerald-400">작가에게 전달했습니다. 고맙습니다!</span>}
-          {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
-        </p>
-      </form>
+          </Button>
+        </form>
+      )}
     </section>
   );
 }

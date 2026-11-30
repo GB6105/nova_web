@@ -15,3 +15,6 @@ export function shouldAutoOpenGate(params: {
 }): boolean {
   return params.context !== "locked" && params.endVisible && !params.alreadyOpened;
 }
+
+// 하단 바의 다음화(›)나 댓글 좋아요 등 게이트가 필요한 동작이 회차 끝 게이트(ReaderGate)를 열 때 보내는 이벤트.
+export const OPEN_GATE_EVENT = "nova:open-gate";
