@@ -29,15 +29,15 @@ export function KakaoLoginButton({ next, label = "카카오로 시작하기" }: 
 export function HeaderLoginButton({ next }: { next?: string }) {
   const { signIn, pending, error } = useKakaoSignIn(next);
   return (
-    <>
+    <div className="relative">
       <Button variant="secondary" onClick={signIn} disabled={pending}>
         로그인
       </Button>
       {error && (
-        <span role="alert" className="sr-only">
+        <p role="alert" className="nova-meta absolute top-full right-0 z-10 mt-(--space-2xs) whitespace-nowrap text-danger">
           {error}
-        </span>
+        </p>
       )}
-    </>
+    </div>
   );
 }

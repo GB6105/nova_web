@@ -14,6 +14,8 @@ export function FinishSignupLink({ label = "가입 마무리하기", className }
     <Link
       href={onboardingPath(pathname)}
       onClick={(event) => {
+        // Cmd·Ctrl·Shift·Alt 클릭과 가운데 클릭은 브라우저 기본 동작(새 탭·새 창)을 유지한다.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         // 누른 시점의 쿼리와 #위치(예: #episode-end)까지 복귀 경로에 담는다.
         event.preventDefault();
         const { pathname: path, search, hash } = window.location;

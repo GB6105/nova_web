@@ -10,8 +10,8 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 // guest: login 슬롯에 로그인 동작이 있는 버튼(클라이언트 컴포넌트)을 넘긴다. 없으면 loginHref 링크.
 // member: 마이페이지가 생기기 전에는 accountHref 없이 닉네임만 보인다. trailing에는 로그아웃 같은 버튼을 넘긴다.
 type SiteHeaderProps =
-  | { type?: "guest"; login?: ReactNode; loginHref?: string; searchHref: string }
-  | { type: "member"; nickname: string; accountHref?: string; trailing?: ReactNode; searchHref: string };
+  | { type?: "guest"; login?: ReactNode; loginHref?: string; searchHref?: string }
+  | { type: "member"; nickname: string; accountHref?: string; trailing?: ReactNode; searchHref?: string };
 
 export function SiteHeader(props: SiteHeaderProps) {
   return (
@@ -27,12 +27,14 @@ export function SiteHeader(props: SiteHeaderProps) {
         </nav>
       </div>
       <div className="flex items-center gap-(--space-sm)">
-        <Link
-          href={props.searchHref}
-          className={`inline-flex size-(--size-hit) items-center justify-center text-ink ${FOCUS}`}
-        >
-          <Icon name="search" label="검색" />
-        </Link>
+        {props.searchHref && (
+          <Link
+            href={props.searchHref}
+            className={`inline-flex size-(--size-hit) items-center justify-center text-ink ${FOCUS}`}
+          >
+            <Icon name="search" label="검색" />
+          </Link>
+        )}
         {props.type === "member" ? (
           <>
             {props.accountHref ? (

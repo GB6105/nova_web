@@ -6,7 +6,7 @@ import { buttonClassName } from "@/components/ui/button";
 import { ContinueCard } from "@/components/ui/continue-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeader } from "@/components/ui/section-header";
-import { loadCatalog } from "@/lib/explore";
+import { loadHomeData } from "@/lib/explore";
 import { episodePath, workPath } from "@/lib/paths";
 import { progressPercent } from "@/lib/works";
 
@@ -26,7 +26,7 @@ export default function HomePage() {
 }
 
 async function Home() {
-  const { viewer, works, author, resume } = await loadCatalog();
+  const { viewer, works, author, latestResume, featuredResume } = await loadHomeData();
   const [featured, ...rest] = works;
 
   if (!featured) {
@@ -35,30 +35,20 @@ async function Home() {
     );
   }
 
-  // 홈 맨 위 이어보기: 회원이 가장 최근에 읽은 회차
-  let latest: { workId: string; updatedAt: string } | undefined;
-  for (const [workId, r] of resume) {
-    if (!latest || r.updatedAt > latest.updatedAt) latest = { workId, updatedAt: r.updatedAt };
-  }
-  const latestWork = latest && works.find((w) => w.id === latest.workId);
-  const latestResume = latest && resume.get(latest.workId);
-
-  const featuredResume = resume.get(featured.id);
   const readHref = featuredResume
-    ? episodePath(featured.slug, featuredResume.episodeNumber)
-    : featured.startEpisodeNumber !== undefined
-      ? episodePath(featured.slug, featured.startEpisodeNumber)
-      : undefined;
+    ? episodePath(featured.slug, featuredResume.number)
+    : episodePath(featured.slug, featured.startEpisodeNumber);
   const isMember = viewer.nickname !== null;
 
   return (
     <div className="flex flex-col gap-(--space-xl) lg:gap-(--space-3xl)">
-      {latestWork && latestResume && (
+      {latestResume && (
         <ContinueCard
-          title={`${latestWork.title} ${latestResume.isPrologue ? "프롤로그" : `${latestResume.episodeNumber}화`}`}
-          progress={progressPercent(latestResume.progress)}
-          coverUrl={latestWork.coverUrl}
-          href={episodePath(latestWork.slug, latestResume.episodeNumber)}
+          title={`${latestResume.work.title} ${latestResume.target.isPrologue ? "프롤로그" : `${latestResume.target.number}화`}`}
+          progress={progressPercent(latestResume.target.progress)}
+          status={latestResume.target.advanced ? "이어서 읽기" : undefined}
+          coverUrl={latestResume.work.coverUrl}
+          href={episodePath(latestResume.work.slug, latestResume.target.number)}
         />
       )}
 
@@ -77,11 +67,9 @@ async function Home() {
             </h1>
             {featured.logline && <p className="nova-quote text-ink">“{featured.logline}”</p>}
           </div>
-          {readHref && (
-            <Link href={readHref} className={buttonClassName({ className: "w-full lg:w-fit" })}>
-              {featuredResume ? "이어 읽기" : "프롤로그 읽기"}
-            </Link>
-          )}
+          <Link href={readHref} className={buttonClassName({ className: "w-full lg:w-fit" })}>
+            {featuredResume ? "이어 읽기" : featured.startEpisodeIsPrologue ? "프롤로그 읽기" : "첫 화부터 읽기"}
+          </Link>
           {author && (
             // 작가 블록은 Figma에서 모바일 비회원(A1)과 데스크톱에만 있다.
             <div

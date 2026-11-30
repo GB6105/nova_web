@@ -10,7 +10,7 @@ import { IconLink } from "./icon-button";
 const BAR = "flex h-14 items-center border-b border-rule bg-paper";
 
 type TopBarProps =
-  | { type?: "home"; searchHref: string; menu?: ReactNode }
+  | { type?: "home"; searchHref?: string; menu?: ReactNode }
   | { type: "back"; title: string; backHref: string; action?: ReactNode };
 
 export function TopBar(props: TopBarProps) {
@@ -34,7 +34,7 @@ export function TopBar(props: TopBarProps) {
         Nova
       </Link>
       <div className="flex items-start">
-        <IconLink href={searchHref} icon="search" label="검색" />
+        {searchHref && <IconLink href={searchHref} icon="search" label="검색" />}
         {menu}
       </div>
     </header>

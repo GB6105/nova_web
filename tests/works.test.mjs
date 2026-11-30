@@ -2,14 +2,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  COMPLETE_PROGRESS,
+  completedIds,
   coverUrl,
   episodeAccess,
   episodeListQuery,
   latestProgress,
+  nextEpisode,
   orderWorks,
   parseCount,
   parseOrder,
   progressPercent,
+  resumeTarget,
   startEpisode,
   workMeta,
 } from "../src/lib/works.ts";
@@ -88,4 +92,36 @@ test("회차 목록 쿼리: 순서와 개수를 검증하고 기본값은 뺀다
 test("카드 보조 줄", () => {
   assert.equal(workMeta(["판타지", "마법"], 41), "판타지, 마법, 41화");
   assert.equal(workMeta([], 0), "0화");
+});
+
+test("읽음 기준: 진행률 0.95 이상만 읽음", () => {
+  assert.equal(COMPLETE_PROGRESS, 0.95);
+  const ids = completedIds([
+    { episode_id: "a", progress: 0.94 },
+    { episode_id: "b", progress: 0.95 },
+    { episode_id: "c", progress: 1 },
+  ]);
+  assert.deepEqual([...ids].sort(), ["b", "c"]);
+});
+
+test("다음 공개 회차: 번호가 더 큰 가장 가까운 회차", () => {
+  const eps = [{ number: 0 }, { number: 1 }, { number: 3 }];
+  assert.equal(nextEpisode(eps, 1)?.number, 3);
+  assert.equal(nextEpisode(eps, 0)?.number, 1);
+  assert.equal(nextEpisode(eps, 3), null);
+});
+
+test("이어 읽기 대상: 다 읽고 다음 회차가 있으면 다음 회차(진행률 0)", () => {
+  const last = { episode_id: "e1", number: 1, is_prologue: false, progress: 0.95 };
+  const next = { id: "e2", number: 2, is_prologue: false };
+  assert.deepEqual(resumeTarget(last, next), {
+    episodeId: "e2", number: 2, isPrologue: false, progress: 0, advanced: true,
+  });
+  // 다음 회차가 없으면 그 회차 그대로
+  assert.deepEqual(resumeTarget(last, null), {
+    episodeId: "e1", number: 1, isPrologue: false, progress: 0.95, advanced: false,
+  });
+  // 덜 읽었으면 다음 회차가 있어도 그 회차
+  assert.equal(resumeTarget({ ...last, progress: 0.62 }, next).episodeId, "e1");
+  assert.equal(resumeTarget({ ...last, progress: 0.62 }, next).advanced, false);
 });

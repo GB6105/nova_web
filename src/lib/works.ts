@@ -47,9 +47,13 @@ export function startEpisode<E extends StartCandidate>(episodes: E[]): E | undef
   );
 }
 
+// 이 진행률 이상이면 그 회차를 다 읽은 것으로 본다('읽음' 표시, 이어 읽기에서 다음 회차로 넘김).
+export const COMPLETE_PROGRESS = 0.95;
+
 export type EpisodeAccess = "free" | "member" | "read";
 
 // 프롤로그는 free, 나머지는 member(1차는 결제 없음). 읽은 기록이 있는 회원의 회차는 read.
+// readIds에는 진행률이 COMPLETE_PROGRESS 이상인 회차만 넣는다.
 export function episodeAccess(
   episode: { id: string; is_prologue: boolean },
   readIds: ReadonlySet<string>,
@@ -67,6 +71,43 @@ export function latestProgress(rows: ProgressRow[], allowed: ReadonlySet<string>
     if (!allowed.has(row.episode_id)) continue;
     if (!best || row.updated_at > best.updated_at) best = row;
   }
+  return best;
+}
+
+export function completedIds(rows: ReadonlyArray<{ episode_id: string; progress: number }>): Set<string> {
+  return new Set(rows.filter((r) => r.progress >= COMPLETE_PROGRESS).map((r) => r.episode_id));
+}
+
+export type ResumeTarget = {
+  episodeId: string;
+  number: number;
+  isPrologue: boolean;
+  progress: number;
+  // 마지막으로 읽은 회차를 다 읽어 다음 회차로 넘긴 경우(진행률 0)
+  advanced: boolean;
+};
+
+// 이어 읽기 대상: 마지막으로 읽은 회차. 다 읽었고 다음 공개 회차가 있으면 다음 회차(진행률 0).
+export function resumeTarget(
+  last: { episode_id: string; number: number; is_prologue: boolean; progress: number },
+  next: { id: string; number: number; is_prologue: boolean } | null,
+): ResumeTarget {
+  if (last.progress >= COMPLETE_PROGRESS && next) {
+    return { episodeId: next.id, number: next.number, isPrologue: next.is_prologue, progress: 0, advanced: true };
+  }
+  return {
+    episodeId: last.episode_id,
+    number: last.number,
+    isPrologue: last.is_prologue,
+    progress: last.progress,
+    advanced: false,
+  };
+}
+
+// number보다 큰 가장 가까운 회차
+export function nextEpisode<E extends { number: number }>(episodes: E[], number: number): E | null {
+  let best: E | null = null;
+  for (const e of episodes) if (e.number > number && (!best || e.number < best.number)) best = e;
   return best;
 }
 

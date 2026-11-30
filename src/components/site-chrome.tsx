@@ -25,7 +25,6 @@ async function DesktopHeaderContent() {
       <SiteHeader
         type="member"
         nickname={viewer.nickname}
-        searchHref="/works"
         trailing={
           <form action="/auth/signout" method="post">
             <Button type="submit" variant="ghost">
@@ -38,7 +37,6 @@ async function DesktopHeaderContent() {
   }
   return (
     <SiteHeader
-      searchHref="/works"
       login={viewer.userId ? <FinishSignupLink /> : <HeaderLoginButton />}
     />
   );
@@ -54,8 +52,7 @@ export function MobileTopBar(props: MobileTopBarProps) {
         <TopBar type="back" title={props.title} backHref={props.backHref} />
       ) : (
         <TopBar
-          searchHref="/works"
-          menu={
+            menu={
             <Suspense fallback={<span className="size-(--size-hit) shrink-0" />}>
               <MobileMenu />
             </Suspense>

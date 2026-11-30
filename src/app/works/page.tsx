@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { CatalogCard } from "@/components/catalog-card";
 import { MobileTopBar } from "@/components/site-chrome";
 import { EmptyState } from "@/components/ui/empty-state";
-import { loadCatalog } from "@/lib/explore";
+import { loadWorks } from "@/lib/explore";
 
 export const metadata: Metadata = { title: "작품 전체" };
 
@@ -24,7 +24,7 @@ export default function WorksPage() {
 }
 
 async function WorkList() {
-  const { works } = await loadCatalog();
+  const works = await loadWorks();
   if (works.length === 0) {
     return <EmptyState title="아직 공개된 작품이 없어요" description="곧 새로운 이야기가 올라와요." />;
   }

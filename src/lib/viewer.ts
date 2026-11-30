@@ -8,12 +8,18 @@ export type Viewer = {
   nickname: string | null; // 가입 완료(profiles 행) 여부
 };
 
-// 한 요청 안에서 헤더·본문이 같은 결과를 쓰도록 React cache로 묶는다.
-export const getViewer = cache(async (): Promise<Viewer> => {
+// 로그인한 사용자 id만 빠르게 확인한다(프로필 조회 없음). 같은 요청 안에서는 한 번만 검사한다.
+export const getUserId = cache(async (): Promise<string | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub ?? null;
+  return data?.claims?.sub ?? null;
+});
+
+// 한 요청 안에서 헤더·본문이 같은 결과를 쓰도록 React cache로 묶는다.
+export const getViewer = cache(async (): Promise<Viewer> => {
+  const userId = await getUserId();
   if (!userId) return { userId: null, nickname: null };
+  const supabase = await createClient();
 
   const { data: profile, error } = await supabase
     .from("profiles")
