@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MobileTopBar } from "@/components/site-chrome";
 import { FeedbackForm } from "@/components/feedback-form";
 import { Gate } from "@/components/gate";
 import { ScrollToHash } from "@/components/scroll-to-hash";
@@ -13,12 +14,23 @@ type Params = PageProps<"/works/[slug]/episodes/[number]">["params"];
 
 export default function EpisodePage({ params }: PageProps<"/works/[slug]/episodes/[number]">) {
   return (
-    <main className="page-x mx-auto w-full max-w-screen-sm py-6">
-      <Suspense fallback={<ReaderSkeleton />}>
-        <EpisodeReader params={params} />
-      </Suspense>
-    </main>
+    <>
+        <Suspense>
+          <EpisodeTopBar params={params} />
+        </Suspense>
+        <main className="page-x mx-auto w-full max-w-screen-sm py-6">
+          <Suspense fallback={<ReaderSkeleton />}>
+            <EpisodeReader params={params} />
+          </Suspense>
+        </main>
+    </>
   );
+}
+
+// 모바일 상단바: 작품 상세로 돌아간다(회차 뷰어의 본 디자인은 5-B에서 만든다).
+async function EpisodeTopBar({ params }: { params: Params }) {
+  const { slug } = await params;
+  return <MobileTopBar type="back" title="작품 상세" backHref={workPath(slug)} />;
 }
 
 async function EpisodeReader({ params }: { params: Params }) {
@@ -72,10 +84,10 @@ async function EpisodeReader({ params }: { params: Params }) {
   if (!bodyRow && viewer.nickname !== null) {
     return (
       <>
-        {header}
-        <p className="mt-8 rounded-2xl bg-black/5 p-5 text-[15px] leading-6 dark:bg-white/5">
-          본문을 준비하고 있어요. 잠시 후 다시 확인해 주세요.
-        </p>
+          {header}
+          <p className="mt-8 rounded-2xl bg-black/5 p-5 text-[15px] leading-6 dark:bg-white/5">
+            본문을 준비하고 있어요. 잠시 후 다시 확인해 주세요.
+          </p>
       </>
     );
   }
@@ -84,18 +96,18 @@ async function EpisodeReader({ params }: { params: Params }) {
     const prologue = episodes.find((episode) => episode.is_prologue);
     return (
       <>
-        {header}
-        <div className="mt-8">
-          <Gate reason={gateReason(viewer)} next={episodePath(work.slug, current.number)} context="locked" />
-        </div>
-        {prologue && (
-          <Link
-            href={episodePath(work.slug, prologue.number)}
-            className="mt-3 flex min-h-11 items-center justify-center text-[15px] underline underline-offset-4"
-          >
-            프롤로그 먼저 읽기
-          </Link>
-        )}
+          {header}
+          <div className="mt-8">
+            <Gate reason={gateReason(viewer)} next={episodePath(work.slug, current.number)} context="locked" />
+          </div>
+          {prologue && (
+            <Link
+              href={episodePath(work.slug, prologue.number)}
+              className="mt-3 flex min-h-11 items-center justify-center text-[15px] underline underline-offset-4"
+            >
+              프롤로그 먼저 읽기
+            </Link>
+          )}
       </>
     );
   }
@@ -104,24 +116,24 @@ async function EpisodeReader({ params }: { params: Params }) {
 
   return (
     <>
-      {header}
-      <article className="mt-6 space-y-6 text-[17px] leading-8">
-        {bodyRow.body.split(/(?:\r?\n){2,}/).map((paragraph, i) => (
-          <p key={i} className="whitespace-pre-line">
-            {paragraph}
-          </p>
-        ))}
-      </article>
-      <section id={EPISODE_END_ID} aria-label="회차 끝" className="mt-12 scroll-mt-20 space-y-3">
-        <ScrollToHash id={EPISODE_END_ID} />
-        <EpisodeEnd state={endState} episodeId={current.id} userId={viewer.userId} />
-        <Link
-          href={workPath(work.slug)}
-          className="flex min-h-11 items-center justify-center text-[15px] text-black/60 dark:text-white/60"
-        >
-          목록으로
-        </Link>
-      </section>
+        {header}
+        <article className="mt-6 space-y-6 text-[17px] leading-8">
+          {bodyRow.body.split(/(?:\r?\n){2,}/).map((paragraph, i) => (
+            <p key={i} className="whitespace-pre-line">
+              {paragraph}
+            </p>
+          ))}
+        </article>
+        <section id={EPISODE_END_ID} aria-label="회차 끝" className="mt-12 scroll-mt-20 space-y-3">
+          <ScrollToHash id={EPISODE_END_ID} />
+          <EpisodeEnd state={endState} episodeId={current.id} userId={viewer.userId} />
+          <Link
+            href={workPath(work.slug)}
+            className="flex min-h-11 items-center justify-center text-[15px] text-black/60 dark:text-white/60"
+          >
+            목록으로
+          </Link>
+        </section>
     </>
   );
 }

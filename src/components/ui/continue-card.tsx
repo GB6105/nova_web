@@ -5,12 +5,14 @@ import { cx } from "@/lib/cx";
 type ContinueCardProps = {
   title: string;
   progress: number;
+  // 진행률 아래 문구. 기본은 '{N}% 읽음'. 다음 회차로 넘긴 경우 '이어서 읽기'처럼 바꾼다.
+  status?: string;
   coverUrl?: string;
   href?: string;
   className?: string;
 };
 
-export function ContinueCard({ title, progress, coverUrl, href, className }: ContinueCardProps) {
+export function ContinueCard({ title, progress, status, coverUrl, href, className }: ContinueCardProps) {
   const pct = Number.isFinite(progress) ? Math.min(100, Math.max(0, Math.round(progress))) : 0;
   const cls = cx(
     "flex items-center gap-(--space-sm) rounded-lg bg-paper-2 py-(--space-sm) pr-(--space-md) pl-(--space-sm)",
@@ -39,7 +41,7 @@ export function ContinueCard({ title, progress, coverUrl, href, className }: Con
         >
           <span className="block h-1 rounded-[2px] bg-accent" style={{ width: `${pct}%` }} />
         </span>
-        <span className="nova-meta text-ink-2">{pct}% 읽음</span>
+        <span className="nova-meta text-ink-2">{status ?? `${pct}% 읽음`}</span>
       </span>
     </>
   );

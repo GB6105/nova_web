@@ -1,57 +1,119 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
-import { WORK_STATUS_LABEL } from "@/lib/format";
-import { workPath } from "@/lib/paths";
+import { CatalogCard } from "@/components/catalog-card";
+import { MobileTopBar } from "@/components/site-chrome";
+import { buttonClassName } from "@/components/ui/button";
+import { ContinueCard } from "@/components/ui/continue-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SectionHeader } from "@/components/ui/section-header";
+import { loadHomeData } from "@/lib/explore";
+import { episodePath, workPath } from "@/lib/paths";
+import { progressPercent } from "@/lib/works";
 
 export default function HomePage() {
   return (
-    <main className="page-x mx-auto w-full max-w-screen-sm py-6">
-      <h1 className="text-lg font-bold">작품</h1>
-      <Suspense fallback={<ListSkeleton />}>
-        <WorkList />
-      </Suspense>
-    </main>
+    <>
+      <MobileTopBar />
+      <main className="page-x">
+        <div className="mx-auto w-full max-w-page pt-(--space-2xs) pb-(--space-2xl) lg:pt-(--space-2xl) lg:pb-(--space-3xl)">
+          <Suspense fallback={<HomeSkeleton />}>
+            <Home />
+          </Suspense>
+        </div>
+      </main>
+    </>
   );
 }
 
-async function WorkList() {
-  const supabase = await createClient();
-  const { data: works, error } = await supabase
-    .from("works")
-    .select("slug, title, logline, genres, status")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
+async function Home() {
+  const { viewer, works, author, latestResume, featuredResume } = await loadHomeData();
+  const [featured, ...rest] = works;
 
-  if (works.length === 0) {
-    return <p className="mt-6 text-[15px] text-black/60 dark:text-white/60">아직 공개된 작품이 없어요.</p>;
+  if (!featured) {
+    return (
+      <EmptyState title="아직 공개된 작품이 없어요" description="곧 새로운 이야기가 올라와요." />
+    );
   }
 
+  const readHref = featuredResume
+    ? episodePath(featured.slug, featuredResume.number)
+    : episodePath(featured.slug, featured.startEpisodeNumber);
+  const isMember = viewer.nickname !== null;
+
   return (
-    <ul className="mt-4 divide-y divide-black/10 dark:divide-white/10">
-      {works.map((work) => (
-        <li key={work.slug}>
-          <Link href={workPath(work.slug)} className="block py-4">
-            <p className="text-xs text-black/55 dark:text-white/55">
-              {[WORK_STATUS_LABEL[work.status] ?? work.status, ...work.genres].join(" · ")}
-            </p>
-            <p className="mt-1 text-lg font-bold">{work.title}</p>
-            {work.logline && (
-              <p className="mt-1 text-[15px] leading-6 text-black/70 dark:text-white/70">{work.logline}</p>
-            )}
+    <div className="flex flex-col gap-(--space-xl) lg:gap-(--space-3xl)">
+      {latestResume && (
+        <ContinueCard
+          title={`${latestResume.work.title} ${latestResume.target.isPrologue ? "프롤로그" : `${latestResume.target.number}화`}`}
+          progress={progressPercent(latestResume.target.progress)}
+          status={latestResume.target.advanced ? "이어서 읽기" : undefined}
+          coverUrl={latestResume.work.coverUrl}
+          href={episodePath(latestResume.work.slug, latestResume.target.number)}
+        />
+      )}
+
+      <section className="flex flex-col gap-(--space-md) lg:flex-row lg:items-center lg:gap-(--space-2xl)">
+        <div className="h-75 w-full shrink-0 overflow-hidden rounded-lg bg-paper-3 lg:h-140 lg:w-120">
+          {featured.coverUrl && (
+            // 표지는 Storage 공개 주소를 그대로 쓴다(주소가 환경마다 달라 next/image 대신 img).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={featured.coverUrl} alt="" className="size-full object-cover" />
+          )}
+        </div>
+        <div className="flex flex-col gap-(--space-md) lg:min-w-0 lg:flex-1 lg:gap-(--space-lg)">
+          <div className="flex flex-col gap-(--space-xs)">
+            <h1 className="nova-display text-ink">
+              <Link href={workPath(featured.slug)}>{featured.title}</Link>
+            </h1>
+            {featured.logline && <p className="nova-quote text-ink">“{featured.logline}”</p>}
+          </div>
+          <Link href={readHref} className={buttonClassName({ className: "w-full lg:w-fit" })}>
+            {featuredResume ? "이어 읽기" : featured.startEpisodeIsPrologue ? "프롤로그 읽기" : "첫 화부터 읽기"}
           </Link>
-        </li>
-      ))}
-    </ul>
+          {author && (
+            // 작가 블록은 Figma에서 모바일 비회원(A1)과 데스크톱에만 있다.
+            <div
+              className={`mt-(--space-sm) flex-col gap-(--space-2xs) lg:mt-0 lg:flex ${isMember ? "hidden" : "flex"}`}
+            >
+              <p className="nova-item text-ink">
+                <span className="hidden lg:inline">글 </span>
+                {author.pen_name}
+              </p>
+              {author.bio && <p className="nova-meta text-ink-2">{author.bio}</p>}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {rest.length > 0 && (
+        <section className="flex flex-col gap-(--space-md)">
+          <SectionHeader title="연재 중인 작품" link={{ label: "전체 보기", href: "/works" }} />
+          <div className="flex flex-col gap-(--space-md) lg:hidden">
+            <CatalogCard work={rest[0]} />
+            {rest.length > 1 && (
+              <div className="grid grid-cols-2 gap-(--space-sm)">
+                {rest.slice(1).map((work) => (
+                  <CatalogCard key={work.id} work={work} type="half" />
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="hidden lg:grid lg:grid-cols-3 lg:gap-x-(--space-lg) lg:gap-y-(--space-xl)">
+            {rest.map((work) => (
+              <CatalogCard key={work.id} work={work} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }
 
-function ListSkeleton() {
+function HomeSkeleton() {
   return (
-    <div className="mt-4 space-y-4" aria-hidden="true">
-      {[0, 1].map((i) => (
-        <div key={i} className="h-24 animate-pulse rounded-xl bg-black/5 dark:bg-white/5" />
-      ))}
+    <div className="flex flex-col gap-(--space-md)" aria-hidden="true">
+      <div className="h-75 animate-pulse rounded-lg bg-paper-3 lg:h-140" />
+      <div className="h-24 animate-pulse rounded-lg bg-paper-2" />
     </div>
   );
 }
