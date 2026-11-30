@@ -3,6 +3,14 @@
 export const SAVE_INTERVAL_MS = 4000;
 // 이 값보다 적게 늘어난 진행은 저장하지 않는다(끝까지 읽은 1은 예외).
 export const MIN_PROGRESS_STEP = 0.02;
+export const RETRY_BASE_MS = 4000;
+export const RETRY_MAX_MS = 60_000;
+
+// 저장 실패 후 다시 시도하기까지 기다릴 시간(지수 백오프, 상한 60초). failures는 연속 실패 횟수(1부터).
+export function retryDelay(failures: number): number {
+  if (!(failures > 0)) return 0;
+  return Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (failures - 1));
+}
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;

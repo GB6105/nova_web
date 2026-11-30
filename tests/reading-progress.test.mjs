@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { computeProgress, mergeProgress, shouldSave, SAVE_INTERVAL_MS } from "../src/lib/reading-progress.ts";
+import { computeProgress, mergeProgress, retryDelay, shouldSave, SAVE_INTERVAL_MS } from "../src/lib/reading-progress.ts";
 
 test("진행률: 화면 아래 끝이 본문 시작→끝을 지난 비율", () => {
   const base = { viewportHeight: 800, articleTop: 400, articleHeight: 2000 };
@@ -31,4 +31,13 @@ test("저장 시점: 첫 기록은 바로, 이후는 간격·증가량을 본다
   // 탭을 떠날 때(force)는 늘어난 값이면 바로 저장
   assert.equal(shouldSave({ lastSaved: 0.3, next: 0.32, now: t0 + 10, lastSavedAt: t0, force: true }), true);
   assert.equal(shouldSave({ lastSaved: 0.3, next: 0.3, now: t0 + 10, lastSavedAt: t0, force: true }), false);
+});
+
+test("재시도 백오프: 4초부터 두 배씩, 60초 상한", () => {
+  assert.equal(retryDelay(0), 0);
+  assert.equal(retryDelay(1), 4000);
+  assert.equal(retryDelay(2), 8000);
+  assert.equal(retryDelay(3), 16000);
+  assert.equal(retryDelay(5), 60000);
+  assert.equal(retryDelay(50), 60000);
 });

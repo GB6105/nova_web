@@ -2,6 +2,8 @@
 // @/ 별칭 없이 node:test로 바로 불러올 수 있게 둔다.
 
 export const READER_SETTINGS_KEY = "nova.reader.settings";
+// 같은 탭에서 설정을 바꿨을 때 ReaderRoot가 다시 적용하도록 알리는 이벤트(다른 탭은 storage 이벤트).
+export const READER_SETTINGS_CHANGED_EVENT = "nova:reader-settings";
 
 export const FONT_SIZE_MIN = 14;
 export const FONT_SIZE_MAX = 24;
@@ -63,6 +65,14 @@ export function applySettings(el: ThemedElement, settings: ReaderSettings) {
   else el.removeAttribute("data-theme");
 }
 
+// 어두운 화면일 때는 <html>에도 data-theme="dark"를 달아 배경(오버스크롤)과 color-scheme(스크롤바)까지 어둡게 한다.
+// 뷰어를 떠나면(언마운트) 되돌린다.
+export function applyDocumentTheme(root: Pick<ThemedElement, "setAttribute" | "removeAttribute">, dark: boolean) {
+  if (dark) root.setAttribute("data-theme", "dark");
+  else root.removeAttribute("data-theme");
+}
+
 // 첫 화면에서 설정이 바뀌며 깜빡이지 않도록, hydration 전에 실행하는 인라인 스크립트(뷰어 요소 안 첫 자식).
+// 첫 HTML을 파싱할 때만 실행되므로, 화면 이동(soft navigation)으로 들어온 경우는 ReaderRoot가 같은 규칙으로 적용한다.
 // parseSettings·applySettings와 같은 규칙이다(tests/reader-settings.test.mjs가 둘의 결과를 대조한다).
-export const READER_SETTINGS_INIT_SCRIPT = `(function(){try{var el=document.currentScript.parentElement;var s={size:${FONT_SIZE_DEFAULT},leading:"normal",dark:false};var raw=localStorage.getItem(${JSON.stringify(READER_SETTINGS_KEY)});var d=null;try{d=raw?JSON.parse(raw):null}catch(x){}{if(d&&typeof d==="object"){if(typeof d.size==="number"&&isFinite(d.size))s.size=Math.min(${FONT_SIZE_MAX},Math.max(${FONT_SIZE_MIN},Math.round(d.size)));if(d.leading==="tight"||d.leading==="normal"||d.leading==="loose")s.leading=d.leading;if(d.dark===true)s.dark=true}}var r=${JSON.stringify(LINE_SPACING_RATIO)};el.style.setProperty("--reader-size",s.size/16+"rem");el.style.setProperty("--reader-leading",String(r[s.leading]));if(s.dark)el.setAttribute("data-theme","dark")}catch(e){}})()`;
+export const READER_SETTINGS_INIT_SCRIPT = `(function(){try{var el=document.currentScript.parentElement;var s={size:${FONT_SIZE_DEFAULT},leading:"normal",dark:false};var raw=localStorage.getItem(${JSON.stringify(READER_SETTINGS_KEY)});var d=null;try{d=raw?JSON.parse(raw):null}catch(x){}{if(d&&typeof d==="object"){if(typeof d.size==="number"&&isFinite(d.size))s.size=Math.min(${FONT_SIZE_MAX},Math.max(${FONT_SIZE_MIN},Math.round(d.size)));if(d.leading==="tight"||d.leading==="normal"||d.leading==="loose")s.leading=d.leading;if(d.dark===true)s.dark=true}}var r=${JSON.stringify(LINE_SPACING_RATIO)};el.style.setProperty("--reader-size",s.size/16+"rem");el.style.setProperty("--reader-leading",String(r[s.leading]));if(s.dark){el.setAttribute("data-theme","dark");document.documentElement.setAttribute("data-theme","dark")}}catch(e){}})()`;

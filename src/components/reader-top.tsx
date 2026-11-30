@@ -57,7 +57,7 @@ export function ReaderTop({
         <ReaderTopBar work={work} episode={episode} backHref={backHref} settings={settings} />
       </div>
       {/* 고정 바가 차지한 높이(56 + 상단 safe-area)만큼 본문을 내린다 */}
-      <div aria-hidden className="safe-top h-14 box-content" />
+      <div aria-hidden className="safe-top box-content h-[calc(var(--size-control)+var(--space-xs))]" />
     </>
   );
 }

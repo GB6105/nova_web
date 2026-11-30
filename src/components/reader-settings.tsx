@@ -9,13 +9,13 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ListRow } from "@/components/ui/list-row";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import {
-  applySettings,
   clampFontSize,
   FONT_SIZE_MAX,
   FONT_SIZE_MIN,
   LINE_SPACING_LABEL,
   LINE_SPACING_ORDER,
   parseSettings,
+  READER_SETTINGS_CHANGED_EVENT,
   READER_SETTINGS_KEY,
   serializeSettings,
   type LineSpacing,
@@ -44,8 +44,11 @@ function SettingsPanel({
           >
             작게
           </Button>
-          <span aria-live="polite" aria-label={`글자 크기 ${settings.size}`} className="nova-label min-w-5 text-center text-ink">
+          <span aria-hidden className="nova-label min-w-5 text-center text-ink">
             {settings.size}
+          </span>
+          <span aria-live="polite" className="sr-only">
+            글자 크기 {settings.size}
           </span>
           <Button
             variant="secondary"
@@ -96,14 +99,12 @@ function SettingsPanel({
   );
 }
 
-const SETTINGS_CHANGED_EVENT = "nova:reader-settings";
-
 function subscribeSettings(notify: () => void) {
   window.addEventListener("storage", notify);
-  window.addEventListener(SETTINGS_CHANGED_EVENT, notify);
+  window.addEventListener(READER_SETTINGS_CHANGED_EVENT, notify);
   return () => {
     window.removeEventListener("storage", notify);
-    window.removeEventListener(SETTINGS_CHANGED_EVENT, notify);
+    window.removeEventListener(READER_SETTINGS_CHANGED_EVENT, notify);
   };
 }
 
@@ -131,14 +132,12 @@ export function ReaderSettingsButton() {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   function change(next: ReaderSettings) {
-    const el = wrapRef.current?.closest<HTMLElement>("[data-reader]");
-    if (el) applySettings(el, next);
     try {
       localStorage.setItem(READER_SETTINGS_KEY, serializeSettings(next));
     } catch {
       // 저장하지 못해도 이번 화면에는 적용된다.
     }
-    window.dispatchEvent(new Event(SETTINGS_CHANGED_EVENT));
+    window.dispatchEvent(new Event(READER_SETTINGS_CHANGED_EVENT)); // ReaderRoot가 뷰어에 적용한다
   }
 
   // 데스크톱 팝오버: 바깥 클릭·Escape로 닫고, 열면 첫 조작 요소로 초점을 옮긴다.
@@ -163,7 +162,15 @@ export function ReaderSettingsButton() {
   }, [open, desktop]);
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div
+      ref={wrapRef}
+      className="relative"
+      onBlur={(e) => {
+        // 팝오버는 비모달이라 초점이 밖으로 나가면 닫는다(바깥 클릭은 pointerdown이 처리: relatedTarget이 없으면 무시).
+        const to = e.relatedTarget as Node | null;
+        if (desktop && open && to && !wrapRef.current?.contains(to)) setOpenMode(null);
+      }}
+    >
       <IconButton
         ref={buttonRef}
         icon="sliders"

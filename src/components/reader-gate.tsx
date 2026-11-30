@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { KakaoLoginButton } from "@/components/kakao-login-button";
-import { useIsDesktop } from "@/components/use-is-desktop";
+import { useHydrated, useIsDesktop } from "@/components/use-is-desktop";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { gateStartsOpen, shouldAutoOpenGate, type GateContext } from "@/lib/gate-state";
@@ -35,11 +35,13 @@ const COPY = {
   },
 } as const;
 
-function GateContent({ reason, next, context, onClose }: Props & { onClose: () => void }) {
+function GateContent({ reason, next, context, onClose, titleId }: Props & { onClose: () => void; titleId: string }) {
   const copy = reason === "login" ? COPY.login[context] : COPY.onboarding;
   return (
     <div className="flex flex-col gap-(--space-md) px-(--space-2xs) pb-(--space-md) lg:p-(--space-xl)">
-      <h2 className="nova-title text-ink">{copy.title}</h2>
+      <h2 id={titleId} className="nova-title text-ink">
+        {copy.title}
+      </h2>
       <p className="nova-body text-ink-2">{copy.body}</p>
       {reason === "login" ? (
         <KakaoLoginButton next={next} label="카카오 로그인" />
@@ -63,6 +65,9 @@ function GateContent({ reason, next, context, onClose }: Props & { onClose: () =
 // - 프롤로그 끝·최신 회차 끝: 끝 표시(#episode-end)가 화면에 들어오면 한 번 자동으로 열린다.
 export function ReaderGate({ reason, next, context }: Props) {
   const desktop = useIsDesktop();
+  // 뷰포트 판정이 끝난 뒤에만 시트/대화상자를 그린다(모바일 시트가 먼저 열렸다 바뀌는 것을 막는다).
+  const hydrated = useHydrated();
+  const titleId = useId();
   const [open, setOpen] = useState(gateStartsOpen(context));
   const openedOnce = useRef(gateStartsOpen(context));
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -99,7 +104,7 @@ export function ReaderGate({ reason, next, context }: Props) {
     if (!el) return;
     if (open && desktop && !el.open) el.showModal();
     if ((!open || !desktop) && el.open) el.close();
-  }, [open, desktop]);
+  }, [open, desktop, hydrated]);
 
   return (
     <>
@@ -114,21 +119,22 @@ export function ReaderGate({ reason, next, context }: Props) {
           </Button>
         </section>
       )}
-      {desktop ? (
+      {hydrated && desktop && (
         <dialog
           ref={dialogRef}
-          aria-label={reason === "login" ? COPY.login[context].title : COPY.onboarding.title}
+          aria-labelledby={titleId}
           onClose={() => setOpen(false)}
           onClick={(e) => {
             if (e.target === e.currentTarget) close();
           }}
           className="m-auto w-110 max-w-[calc(100%-2*var(--space-md))] flex-col rounded-lg border border-rule bg-paper p-0 text-ink dark:bg-paper-2 shadow-dialog backdrop:bg-scrim/45 open:flex"
         >
-          <GateContent reason={reason} next={next} context={context} onClose={close} />
+          <GateContent reason={reason} next={next} context={context} onClose={close} titleId={titleId} />
         </dialog>
-      ) : (
+      )}
+      {hydrated && !desktop && (
         <BottomSheet open={open} onClose={close} label="가입 안내">
-          <GateContent reason={reason} next={next} context={context} onClose={close} />
+          <GateContent reason={reason} next={next} context={context} onClose={close} titleId={titleId} />
         </BottomSheet>
       )}
     </>

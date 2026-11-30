@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import { FeedbackForm } from "@/components/feedback-form";
 import { GateNextButton } from "@/components/gate-next-button";
@@ -10,6 +12,7 @@ import { ReaderTop } from "@/components/reader-top";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import { buttonClassName } from "@/components/ui/button";
 import { ReaderNavBar } from "@/components/ui/reader-nav-bar";
+import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { EPISODE_END_ID, episodePath, workPath } from "@/lib/paths";
 import { gateReason, resolveEndState, type EndState } from "@/lib/reader";
@@ -18,6 +21,42 @@ import { getViewer } from "@/lib/viewer";
 type Params = PageProps<"/works/[slug]/episodes/[number]">["params"];
 
 const ARTICLE_ID = "reader-article";
+
+// 메타데이터용 조회. 쿠키를 읽지 않는 익명 클라이언트로 공개 회차의 제목만 읽어 캐시한다(본문은 읽지 않는다).
+async function getEpisodeMeta(slug: string, number: number) {
+  "use cache";
+  cacheLife("minutes");
+  const supabase = createPublicClient();
+  const { data: work, error } = await supabase.from("works").select("id, title").eq("slug", slug).maybeSingle();
+  if (error) throw error;
+  if (!work) return null;
+  const { data: episode, error: episodeError } = await supabase
+    .from("episodes")
+    .select("title")
+    .eq("work_id", work.id)
+    .eq("number", number)
+    .not("publish_at", "is", null)
+    .lte("publish_at", new Date().toISOString())
+    .eq("is_adult", false)
+    .maybeSingle();
+  if (episodeError) throw episodeError;
+  return episode ? { workTitle: work.title, episodeTitle: episode.title } : null;
+}
+
+// '/episodes/01'처럼 앞에 0이 붙거나 숫자가 아닌 번호는 같은 회차의 다른 주소가 되므로 허용하지 않는다.
+function parseEpisodeNumber(raw: string): number | null {
+  if (!/^\d{1,6}$/.test(raw)) return null;
+  const number = Number(raw);
+  return raw === String(number) ? number : null;
+}
+
+export async function generateMetadata({ params }: PageProps<"/works/[slug]/episodes/[number]">): Promise<Metadata> {
+  const { slug, number: rawNumber } = await params;
+  const number = parseEpisodeNumber(rawNumber);
+  if (number === null) return {};
+  const meta = await getEpisodeMeta(slug, number);
+  return meta ? { title: `${meta.episodeTitle} · ${meta.workTitle}` } : {};
+}
 
 export default function EpisodePage({ params }: PageProps<"/works/[slug]/episodes/[number]">) {
   return (
@@ -29,8 +68,8 @@ export default function EpisodePage({ params }: PageProps<"/works/[slug]/episode
 
 async function EpisodeReader({ params }: { params: Params }) {
   const { slug, number: rawNumber } = await params;
-  if (!/^\d{1,6}$/.test(rawNumber)) notFound();
-  const number = Number(rawNumber);
+  const number = parseEpisodeNumber(rawNumber);
+  if (number === null) notFound();
 
   const supabase = await createClient();
   const [{ data: work, error: workError }, viewer] = await Promise.all([
@@ -161,7 +200,7 @@ async function EpisodeReader({ params }: { params: Params }) {
             </p>
           ))}
         </article>
-        <section id={EPISODE_END_ID} aria-label="회차 끝" className="scroll-mt-20 space-y-(--space-md)">
+        <section id={EPISODE_END_ID} aria-label="회차 끝" className="scroll-mt-[calc(var(--size-control)+var(--space-xl))] space-y-(--space-md)">
           <ScrollToHash id={EPISODE_END_ID} />
           <p className="nova-meta text-center text-ink-2">{endLabel}</p>
           <EpisodeEnd state={endState} episodeId={current.id} userId={viewer.userId} />
@@ -187,8 +226,8 @@ async function EpisodeReader({ params }: { params: Params }) {
 function Column({ children }: { children: React.ReactNode }) {
   return (
     <main className="safe-x-lg pt-(--space-xl)">
-      <div className="mx-auto flex max-w-read flex-col gap-(--space-xl) pb-24">{children}</div>
-      <div aria-hidden className="safe-bottom box-content h-8" />
+      <div className="mx-auto flex max-w-read flex-col gap-(--space-xl) pb-[calc(2*var(--size-control))]">{children}</div>
+      <div aria-hidden className="safe-bottom box-content h-(--space-2xl)" />
     </main>
   );
 }
@@ -217,7 +256,7 @@ function ReaderSkeleton() {
   return (
     <div aria-hidden="true">
       <div className="safe-top">
-        <div className="h-14 border-b border-rule" />
+        <div className="h-[calc(var(--size-control)+var(--space-xs))] border-b border-rule" />
       </div>
       <div className="safe-x-lg space-y-(--space-lg) pt-(--space-xl)">
         <div className="mx-auto max-w-read space-y-(--space-lg)">
