@@ -7,6 +7,31 @@ export type Json =
   | Json[]
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       admin_audit_logs: {
@@ -39,6 +64,13 @@ export type Database = {
             foreignKeyName: "admin_audit_logs_admin_id_fkey"
             columns: ["admin_id"]
             isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_audit_logs_admin_id_fkey"
+            columns: ["admin_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -65,7 +97,21 @@ export type Database = {
             foreignKeyName: "admins_granted_by_fkey"
             columns: ["granted_by"]
             isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admins_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_member_overview"
             referencedColumns: ["id"]
           },
           {
@@ -100,6 +146,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "author_profile_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "author_profile_updated_by_fkey"
             columns: ["updated_by"]
@@ -142,6 +195,13 @@ export type Database = {
             foreignKeyName: "comment_likes_comment_id_fkey"
             columns: ["comment_id"]
             isOneToOne: false
+            referencedRelation: "admin_comment_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comment_likes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
             referencedRelation: "comment_feed"
             referencedColumns: ["id"]
           },
@@ -150,6 +210,13 @@ export type Database = {
             columns: ["comment_id"]
             isOneToOne: false
             referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comment_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_member_overview"
             referencedColumns: ["id"]
           },
           {
@@ -209,6 +276,13 @@ export type Database = {
             foreignKeyName: "comments_author_id_fkey"
             columns: ["author_id"]
             isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -217,6 +291,13 @@ export type Database = {
             columns: ["episode_id"]
             isOneToOne: false
             referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "admin_comment_overview"
             referencedColumns: ["id"]
           },
           {
@@ -264,6 +345,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "consents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "consents_user_id_fkey"
             columns: ["user_id"]
@@ -327,6 +415,13 @@ export type Database = {
             foreignKeyName: "episode_notifications_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episode_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -371,6 +466,13 @@ export type Database = {
             foreignKeyName: "episodes_work_id_fkey"
             columns: ["work_id"]
             isOneToOne: false
+            referencedRelation: "admin_work_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
             referencedRelation: "works"
             referencedColumns: ["id"]
           },
@@ -382,6 +484,8 @@ export type Database = {
           created_at: string
           episode_id: string
           id: number
+          read_at: string | null
+          read_by: string | null
           user_id: string | null
         }
         Insert: {
@@ -389,6 +493,8 @@ export type Database = {
           created_at?: string
           episode_id: string
           id?: never
+          read_at?: string | null
+          read_by?: string | null
           user_id?: string | null
         }
         Update: {
@@ -396,6 +502,8 @@ export type Database = {
           created_at?: string
           episode_id?: string
           id?: never
+          read_at?: string | null
+          read_by?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -404,6 +512,27 @@ export type Database = {
             columns: ["episode_id"]
             isOneToOne: false
             referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedbacks_read_by_fkey"
+            columns: ["read_by"]
+            isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedbacks_read_by_fkey"
+            columns: ["read_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedbacks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_member_overview"
             referencedColumns: ["id"]
           },
           {
@@ -456,6 +585,13 @@ export type Database = {
           verify_token_hash?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "notification_emails_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notification_emails_user_id_fkey"
             columns: ["user_id"]
@@ -523,6 +659,13 @@ export type Database = {
             foreignKeyName: "ratings_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ratings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -553,6 +696,13 @@ export type Database = {
             columns: ["episode_id"]
             isOneToOne: false
             referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reading_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_member_overview"
             referencedColumns: ["id"]
           },
           {
@@ -600,7 +750,21 @@ export type Database = {
             foreignKeyName: "reports_reporter_id_fkey"
             columns: ["reporter_id"]
             isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "admin_member_overview"
             referencedColumns: ["id"]
           },
           {
@@ -668,6 +832,176 @@ export type Database = {
       }
     }
     Views: {
+      admin_account_overview: {
+        Row: {
+          granted_at: string | null
+          granted_by_nickname: string | null
+          nickname: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_comment_overview: {
+        Row: {
+          body: string | null
+          created_at: string | null
+          deleted_at: string | null
+          episode_id: string | null
+          episode_number: number | null
+          episode_title: string | null
+          hidden_at: string | null
+          id: string | null
+          is_admin_reply: boolean | null
+          nickname: string | null
+          open_report_count: number | null
+          parent_id: string | null
+          report_count: number | null
+          state: string | null
+          work_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "admin_comment_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "comment_feed"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "admin_work_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "works"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_feedback_overview: {
+        Row: {
+          body: string | null
+          created_at: string | null
+          episode_id: string | null
+          episode_number: number | null
+          episode_title: string | null
+          id: number | null
+          nickname: string | null
+          read_at: string | null
+          work_id: string | null
+          work_title: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "admin_work_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "works"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedbacks_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_member_overview: {
+        Row: {
+          comment_count: number | null
+          created_at: string | null
+          id: string | null
+          marketing_email: boolean | null
+          nickname: string | null
+        }
+        Relationships: []
+      }
+      admin_work_overview: {
+        Row: {
+          cover_path: string | null
+          episode_count: number | null
+          id: string | null
+          last_published_at: string | null
+          published_count: number | null
+          slug: string | null
+          status: string | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          cover_path?: string | null
+          episode_count?: never
+          id?: string | null
+          last_published_at?: never
+          published_count?: never
+          slug?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          cover_path?: string | null
+          episode_count?: never
+          id?: string | null
+          last_published_at?: never
+          published_count?: never
+          slug?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       comment_feed: {
         Row: {
           body: string | null
@@ -691,6 +1025,13 @@ export type Database = {
             columns: ["episode_id"]
             isOneToOne: false
             referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "admin_comment_overview"
             referencedColumns: ["id"]
           },
           {
@@ -736,6 +1077,13 @@ export type Database = {
             foreignKeyName: "consents_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "admin_member_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -752,6 +1100,13 @@ export type Database = {
             foreignKeyName: "episodes_work_id_fkey"
             columns: ["work_id"]
             isOneToOne: false
+            referencedRelation: "admin_work_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
             referencedRelation: "works"
             referencedColumns: ["id"]
           },
@@ -759,8 +1114,26 @@ export type Database = {
       }
     }
     Functions: {
+      admin_add_admin: { Args: { p_nickname: string }; Returns: string }
+      admin_remove_admin: { Args: { p_user: string }; Returns: undefined }
+      admin_save_episode: {
+        Args: {
+          p_body: string
+          p_episode: string
+          p_is_prologue: boolean
+          p_number?: number
+          p_publish_at: string
+          p_title: string
+          p_work: string
+        }
+        Returns: string
+      }
       admin_set_comment_hidden: {
         Args: { p_comment: string; p_hidden: boolean; p_reason: string }
+        Returns: undefined
+      }
+      admin_set_feedback_read: {
+        Args: { p_feedback: number; p_read: boolean }
         Returns: undefined
       }
       change_nickname: { Args: { p_new: string }; Returns: undefined }
@@ -919,6 +1292,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },
