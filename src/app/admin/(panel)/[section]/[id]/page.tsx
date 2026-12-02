@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
-import { dateLabel, kstInput } from "@/lib/admin-input";
+import { dateLabel, kstInput, pageNumber } from "@/lib/admin-input";
 import { PageHeader } from "@/components/admin/page-header";
 import { AdminForm } from "@/components/admin/form";
 import { CoverField, EpisodeBody } from "@/components/admin/edit-fields";
@@ -26,7 +26,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <TextField id={`work-${id}-genres`} label="장르 태그" name="genres" defaultValue={work?.genres.join(", ")} help="쉼표로 구분해 주세요." maxLength={300} />
         <label className="nova-label">연재 상태<select name="status" defaultValue={work?.status ?? "ongoing"} className={selectClass}><option value="ongoing">연재 중</option><option value="completed">완결</option><option value="hiatus">휴재</option></select></label>
         <CoverField initial={work?.cover_path ?? null} />
-      </AdminForm>{back}</>;
+      </AdminForm>{work && <nav aria-label="작품 관리" className="flex gap-5 nova-label text-accent"><Link className="flex min-h-11 items-center" href={`/admin/feedback?work=${id}`}>독자 피드백</Link><Link className="flex min-h-11 items-center" href={`/admin/comments?work=${id}`}>댓글 관리</Link></nav>}{back}</>;
   }
   if (section === "episodes") {
     const search = await searchParams;
@@ -55,11 +55,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (section === "comments" && !fresh) {
     const { data, error } = await supabase.from("admin_comment_overview").select("id,nickname,body,episode_number,episode_title,created_at,state").eq("id", id).maybeSingle();
     if (error) throw new Error("댓글을 불러오지 못했어요."); if (!data) notFound();
-    const reports = await supabase.from("reports").select("id,reason,created_at,resolved_at").eq("target_type", "comment").eq("target_id", id).order("id").limit(100);
+    const reportPage = pageNumber((await searchParams).reportsPage);
+    const reports = await supabase.from("reports").select("id,reason,created_at,resolved_at", { count: "exact" }).eq("target_type", "comment").eq("target_id", id).order("id").range((reportPage - 1) * 20, reportPage * 20 - 1);
     if (reports.error) throw new Error("신고를 불러오지 못했어요.");
     return <><PageHeader title="댓글 관리" description={`${data.episode_number}화 ${data.episode_title}`} /><p className="nova-meta text-ink-2">{data.nickname ?? "탈퇴한 회원"} · {dateLabel(data.created_at)}</p><p className="nova-body max-w-160 whitespace-pre-wrap break-words">{data.body}</p>
       {data.state !== "deleted" && <AdminForm kind="comment" id={id} submit={data.state === "hidden" ? "가림 해제" : "댓글 가리기"}><input type="hidden" name="hidden" value={String(data.state !== "hidden")} /><TextField id={`comment-${id}-reason`} label="처리 사유" name="reason" required maxLength={500} /></AdminForm>}
-      <h2 className="nova-section">신고 내역</h2>{reports.data.length === 0 && <p className="nova-body text-ink-2">신고 내역이 없어요.</p>}{reports.data.map(report => <section key={report.id} className="flex max-w-160 flex-col gap-3 border-b border-rule py-4"><p className="nova-meta text-ink-2">{dateLabel(report.created_at)} · {report.resolved_at ? "처리 완료" : "미처리"}</p><p className="nova-body whitespace-pre-wrap break-words">{report.reason}</p>{!report.resolved_at && <AdminForm kind="report" id={String(report.id)} submit="신고 처리 완료" />}</section>)}{back}</>;
+      <h2 className="nova-section">신고 내역</h2>{reports.data.length === 0 && <p className="nova-body text-ink-2">신고 내역이 없어요.</p>}{reports.data.map(report => <section key={report.id} className="flex max-w-160 flex-col gap-3 border-b border-rule py-4"><p className="nova-meta text-ink-2">{dateLabel(report.created_at)} · {report.resolved_at ? "처리 완료" : "미처리"}</p><p className="nova-body whitespace-pre-wrap break-words">{report.reason}</p>{!report.resolved_at && <AdminForm kind="report" id={String(report.id)} submit="신고 처리 완료" />}</section>)}<nav aria-label="신고 페이지" className="flex gap-4 nova-label text-accent">{reportPage > 1 && <Link className="flex min-h-11 items-center" href={`?reportsPage=${reportPage - 1}`}>이전 신고</Link>}{reportPage * 20 < (reports.count ?? 0) && <Link className="flex min-h-11 items-center" href={`?reportsPage=${reportPage + 1}`}>다음 신고</Link>}</nav>{back}</>;
   }
   if (section === "accounts" && !fresh) {
     const { data, error } = await supabase.from("admin_account_overview").select("nickname,granted_at,granted_by_nickname").eq("user_id", id).maybeSingle();
