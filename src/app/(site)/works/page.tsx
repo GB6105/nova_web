@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CatalogCard } from "@/components/catalog-card";
 import { MobileTopBar } from "@/components/site-chrome";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { loadWorks } from "@/lib/explore";
 
 export const metadata: Metadata = { title: "작품 전체" };
@@ -14,7 +15,7 @@ export default function WorksPage() {
       <main className="page-x">
         <div className="mx-auto w-full max-w-page pt-(--space-lg) pb-(--space-2xl) lg:pt-(--space-2xl) lg:pb-(--space-3xl)">
           <h1 className="nova-display mb-(--space-lg) hidden text-ink lg:block">작품 전체</h1>
-          <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-paper-2" aria-hidden="true" />}>
+          <Suspense fallback={<Skeleton className="h-48 rounded-lg" />}>
             <WorkList />
           </Suspense>
         </div>

@@ -14,6 +14,7 @@ import { ScrollToHash } from "@/components/scroll-to-hash";
 import { SignupDoneNotice } from "@/components/signup-done-notice";
 import { buttonClassName } from "@/components/ui/button";
 import { ReaderNavBar } from "@/components/ui/reader-nav-bar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getEpisodeMeta, parseEpisodeNumber } from "@/lib/episode-meta";
 import { createClient } from "@/lib/supabase/server";
 import { EPISODE_END_ID, episodePath, workPath } from "@/lib/paths";
@@ -263,9 +264,9 @@ function ReaderSkeleton() {
       </div>
       <div className="safe-x-lg space-y-(--space-lg) pt-(--space-xl)">
         <div className="mx-auto max-w-read space-y-(--space-lg)">
-          <div className="h-24 animate-pulse rounded-lg bg-paper-2" />
-          <div className="h-24 animate-pulse rounded-lg bg-paper-2" />
-          <div className="h-24 animate-pulse rounded-lg bg-paper-2" />
+          <Skeleton className="h-24 rounded-lg" />
+          <Skeleton className="h-24 rounded-lg" />
+          <Skeleton className="h-24 rounded-lg" />
         </div>
       </div>
     </div>

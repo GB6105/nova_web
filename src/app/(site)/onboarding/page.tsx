@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { KakaoLoginButton } from "@/components/kakao-login-button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MobileTopBar } from "@/components/site-chrome";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/paths";
@@ -47,7 +48,7 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/onboardi
 function OnboardingSkeleton() {
   return (
     <div aria-hidden="true" className="page-x pt-(--space-lg) lg:bg-paper-2 lg:py-(--space-3xl)">
-      <div className="mx-auto min-h-[calc(var(--size-control)*5)] w-full max-w-card animate-pulse rounded-lg bg-paper-2 lg:bg-paper" />
+      <Skeleton className="mx-auto min-h-[calc(var(--size-control)*5)] w-full max-w-card rounded-lg" />
     </div>
   );
 }

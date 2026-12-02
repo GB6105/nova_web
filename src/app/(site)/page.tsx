@@ -6,6 +6,7 @@ import { buttonClassName } from "@/components/ui/button";
 import { ContinueCard } from "@/components/ui/continue-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeader } from "@/components/ui/section-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { loadHomeData } from "@/lib/explore";
 import { episodePath, workPath } from "@/lib/paths";
 import { progressPercent } from "@/lib/works";
@@ -112,8 +113,8 @@ async function Home() {
 function HomeSkeleton() {
   return (
     <div className="flex flex-col gap-(--space-md)" aria-hidden="true">
-      <div className="h-75 animate-pulse rounded-lg bg-paper-3 lg:h-140" />
-      <div className="h-24 animate-pulse rounded-lg bg-paper-2" />
+      <Skeleton className="h-75 rounded-lg lg:h-140" />
+      <Skeleton className="h-24 rounded-lg" />
     </div>
   );
 }
