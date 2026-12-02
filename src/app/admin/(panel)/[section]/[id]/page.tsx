@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return <><PageHeader title={fresh ? "작품 추가" : "작품 편집"} action={work && <Link href={`/admin/episodes?work=${id}`} className={buttonClassName({ variant: "secondary" })}>회차 관리</Link>} />
       <AdminForm kind="work" id={work?.id}><TextField id={`${section}-${id}-title`} label="작품 제목" name="title" defaultValue={work?.title} required maxLength={200} /><TextField id={`work-${id}-slug`} label="작품 주소" name="slug" defaultValue={work?.slug} required pattern="[a-z0-9-]{2,60}" minLength={2} maxLength={60} help="영문 소문자·숫자·하이픈 2~60자. 공개 후 바꾸면 기존 링크가 달라져요." />
         <TextField id={`work-${id}-logline`} label="한 줄 소개" name="logline" defaultValue={work?.logline ?? ""} maxLength={300} />
-        <label htmlFor="synopsis" className="nova-label">작품 소개</label><TextArea id="synopsis" aria-label="작품 소개" name="synopsis" defaultValue={work?.synopsis ?? ""} maxLength={10000} className="resize-y" />
+        <div className="flex flex-col gap-(--space-xs)"><label htmlFor="synopsis" className="nova-label">작품 소개</label><TextArea id="synopsis" aria-label="작품 소개" name="synopsis" defaultValue={work?.synopsis ?? ""} maxLength={10000} className="resize-y" /></div>
         <TextField id={`work-${id}-genres`} label="장르 태그" name="genres" defaultValue={work?.genres.join(", ")} help="쉼표로 구분해 주세요." maxLength={300} />
         <label className="nova-label">연재 상태<select name="status" defaultValue={work?.status ?? "ongoing"} className={selectClass}><option value="ongoing">연재 중</option><option value="completed">완결</option><option value="hiatus">휴재</option></select></label>
         <CoverField initial={work?.cover_path ?? null} />
