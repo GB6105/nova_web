@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { requireAdmin } from "@/lib/admin";
+import { requireAdmin, requestTime } from "@/lib/admin";
 import { dateLabel, pageNumber } from "@/lib/admin-input";
 import { PageHeader } from "@/components/admin/page-header";
 import { TableRow } from "@/components/admin/table-row";
@@ -19,6 +19,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!["works", "episodes", "feedback", "comments", "members", "mail", "accounts"].includes(section)) notFound();
   const { supabase } = await requireAdmin();
   const search = await searchParams;
+  const awaitTime = requestTime();
   const page = pageNumber(search.page), start = (page - 1) * 50;
   const work = typeof search.work === "string" && /^[\da-f-]{36}$/i.test(search.work) ? search.work : undefined;
   let title = "", description = "", headers: [string, string, string, string] = ["", "", "", ""], rows: Row[] = [], count = 0;
@@ -35,7 +36,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (work) query = query.eq("work_id", work);
     const result = await query.range(start, start + 49);
     if (result.error) throw new Error("회차 목록을 불러오지 못했어요."); count = result.count ?? 0;
-    rows = result.data.map(r => ({ key: r.id, cells: [`${work ? "" : `${r.works?.title ?? ""} · `}${r.number}화 ${r.title}`, r.is_prologue ? "누구나" : "회원", !r.publish_at ? "초안" : new Date(r.publish_at).getTime() > Date.now() ? "예약" : "공개", dateLabel(r.publish_at)], action: detail(section, r.id, "편집") }));
+    rows = result.data.map(r => ({ key: r.id, cells: [`${work ? "" : `${r.works?.title ?? ""} · `}${r.number}화 ${r.title}`, r.is_prologue ? "누구나" : "회원", !r.publish_at ? "초안" : new Date(r.publish_at).getTime() > awaitTime ? "예약" : "공개", dateLabel(r.publish_at)], action: detail(section, r.id, "편집") }));
     action = <Link href={work ? `/admin/episodes/new?work=${work}` : "/admin/works"} className={buttonClassName()}>{work ? "회차 추가" : "작품 선택"}</Link>;
     if (work) extra = <Link href="/admin/episodes" className="nova-label flex min-h-11 items-center text-accent">모든 작품의 회차</Link>;
   } else if (section === "feedback") {

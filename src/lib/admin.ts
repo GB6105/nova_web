@@ -13,3 +13,6 @@ export const requireAdmin = cache(async () => {
   if (!role.data) redirect("/admin/auth?denied=1");
   return { supabase, userId: data.claims.sub };
 });
+
+// Called only after createClient has crossed the request boundary with connection().
+export function requestTime() { return Date.now(); }

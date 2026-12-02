@@ -44,6 +44,7 @@ export function MfaForm() {
       const { error } = await createClient().auth.mfa.challengeAndVerify({ factorId: factor, code });
       if (error) { setError("인증 번호를 확인하고 다시 시도해 주세요."); return; }
       // A full request ensures the server reads the newly upgraded session cookie.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/admin");
     } catch { setError("인증하지 못했어요. 연결을 확인하고 다시 시도해 주세요."); }
     finally { busy.current = false; setPending(false); }
