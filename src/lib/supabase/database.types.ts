@@ -76,6 +76,21 @@ export type Database = {
           },
         ]
       }
+      admin_delete_guard: {
+        Row: {
+          id: boolean
+          revision: number
+        }
+        Insert: {
+          id?: boolean
+          revision?: number
+        }
+        Update: {
+          id?: boolean
+          revision?: number
+        }
+        Relationships: []
+      }
       admins: {
         Row: {
           granted_at: string
