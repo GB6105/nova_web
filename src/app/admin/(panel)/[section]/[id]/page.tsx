@@ -20,10 +20,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (result?.error) throw new Error("작품을 불러오지 못했어요."); if (!fresh && !result?.data) notFound();
     const work = result?.data;
     return <><PageHeader title={fresh ? "작품 추가" : "작품 편집"} action={work && <Link href={`/admin/episodes?work=${id}`} className={buttonClassName({ variant: "secondary" })}>회차 관리</Link>} />
-      <AdminForm kind="work" id={work?.id}><TextField label="작품 제목" name="title" defaultValue={work?.title} required maxLength={200} /><TextField label="작품 주소" name="slug" defaultValue={work?.slug} required pattern="[a-z0-9-]{2,60}" minLength={2} maxLength={60} help="영문 소문자·숫자·하이픈 2~60자. 공개 후 바꾸면 기존 링크가 달라져요." />
-        <TextField label="한 줄 소개" name="logline" defaultValue={work?.logline ?? ""} maxLength={300} />
+      <AdminForm kind="work" id={work?.id}><TextField id={`${section}-${id}-title`} label="작품 제목" name="title" defaultValue={work?.title} required maxLength={200} /><TextField id={`work-${id}-slug`} label="작품 주소" name="slug" defaultValue={work?.slug} required pattern="[a-z0-9-]{2,60}" minLength={2} maxLength={60} help="영문 소문자·숫자·하이픈 2~60자. 공개 후 바꾸면 기존 링크가 달라져요." />
+        <TextField id={`work-${id}-logline`} label="한 줄 소개" name="logline" defaultValue={work?.logline ?? ""} maxLength={300} />
         <label htmlFor="synopsis" className="nova-label">작품 소개</label><TextArea id="synopsis" aria-label="작품 소개" name="synopsis" defaultValue={work?.synopsis ?? ""} maxLength={10000} className="resize-y" />
-        <TextField label="장르 태그" name="genres" defaultValue={work?.genres.join(", ")} help="쉼표로 구분해 주세요." maxLength={300} />
+        <TextField id={`work-${id}-genres`} label="장르 태그" name="genres" defaultValue={work?.genres.join(", ")} help="쉼표로 구분해 주세요." maxLength={300} />
         <label className="nova-label">연재 상태<select name="status" defaultValue={work?.status ?? "ongoing"} className={selectClass}><option value="ongoing">연재 중</option><option value="completed">완결</option><option value="hiatus">휴재</option></select></label>
         <CoverField initial={work?.cover_path ?? null} />
       </AdminForm>{back}</>;
@@ -40,11 +40,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const body = fresh ? null : await supabase.from("episode_bodies").select("body").eq("episode_id", id).maybeSingle();
     if (body?.error) throw new Error("본문을 불러오지 못했어요.");
     return <><PageHeader title={fresh ? "회차 추가" : "회차 편집"} description={work.data.title} /><AdminForm kind="episode" id={episode?.id}>
-      <input type="hidden" name="work_id" value={workId} /><TextField label="회차 제목" name="title" defaultValue={episode?.title} required maxLength={200} />
-      {fresh ? <TextField label="회차 번호" name="number" type="number" min={0} max={2147483647} step={1} help="비우면 다음 번호를 사용해요. 프롤로그는 0을 권장해요." /> : <p className="nova-label">회차 번호: {episode?.number}</p>}
+      <input type="hidden" name="work_id" value={workId} /><TextField id={`episode-${id}-title`} label="회차 제목" name="title" defaultValue={episode?.title} required maxLength={200} />
+      {fresh ? <TextField id={`episode-${id}-number`} label="회차 번호" name="number" type="number" min={0} max={2147483647} step={1} help="비우면 다음 번호를 사용해요. 프롤로그는 0을 권장해요." /> : <p className="nova-label">회차 번호: {episode?.number}</p>}
       <EpisodeBody initial={body?.data?.body ?? ""} />
       <label className="nova-body flex min-h-11 items-center gap-3"><input name="is_prologue" type="checkbox" defaultChecked={episode?.is_prologue} className="size-5 accent-accent" />비회원도 읽을 수 있는 프롤로그</label>
-      <TextField label="공개 시각 (한국 시간)" name="publish_at" type="datetime-local" defaultValue={kstInput(episode?.publish_at ?? null)} help="비우면 비공개 초안으로 저장돼요. 미래 시각은 예약, 현재·과거 시각은 바로 공개돼요." />
+      <TextField id={`episode-${id}-publish`} label="공개 시각 (한국 시간)" name="publish_at" type="datetime-local" defaultValue={kstInput(episode?.publish_at ?? null)} help="비우면 비공개 초안으로 저장돼요. 미래 시각은 예약, 현재·과거 시각은 바로 공개돼요." />
     </AdminForm><Link href={`/admin/episodes?work=${workId}`} className="nova-label flex min-h-11 items-center text-accent">회차 목록으로</Link></>;
   }
   if (section === "feedback") {
@@ -58,7 +58,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const reports = await supabase.from("reports").select("id,reason,created_at,resolved_at").eq("target_type", "comment").eq("target_id", id).order("id").limit(100);
     if (reports.error) throw new Error("신고를 불러오지 못했어요.");
     return <><PageHeader title="댓글 관리" description={`${data.episode_number}화 ${data.episode_title}`} /><p className="nova-meta text-ink-2">{data.nickname ?? "탈퇴한 회원"} · {dateLabel(data.created_at)}</p><p className="nova-body max-w-160 whitespace-pre-wrap break-words">{data.body}</p>
-      {data.state !== "deleted" && <AdminForm kind="comment" id={id} submit={data.state === "hidden" ? "가림 해제" : "댓글 가리기"}><input type="hidden" name="hidden" value={String(data.state !== "hidden")} /><TextField label="처리 사유" name="reason" required maxLength={500} /></AdminForm>}
+      {data.state !== "deleted" && <AdminForm kind="comment" id={id} submit={data.state === "hidden" ? "가림 해제" : "댓글 가리기"}><input type="hidden" name="hidden" value={String(data.state !== "hidden")} /><TextField id={`comment-${id}-reason`} label="처리 사유" name="reason" required maxLength={500} /></AdminForm>}
       <h2 className="nova-section">신고 내역</h2>{reports.data.length === 0 && <p className="nova-body text-ink-2">신고 내역이 없어요.</p>}{reports.data.map(report => <section key={report.id} className="flex max-w-160 flex-col gap-3 border-b border-rule py-4"><p className="nova-meta text-ink-2">{dateLabel(report.created_at)} · {report.resolved_at ? "처리 완료" : "미처리"}</p><p className="nova-body whitespace-pre-wrap break-words">{report.reason}</p>{!report.resolved_at && <AdminForm kind="report" id={String(report.id)} submit="신고 처리 완료" />}</section>)}{back}</>;
   }
   if (section === "accounts" && !fresh) {
