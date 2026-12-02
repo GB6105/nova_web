@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DesktopHeader } from "@/components/site-chrome";
+import { FlashNotice } from "@/components/flash-notice";
 import { SignupDoneNotice } from "@/components/signup-done-notice";
 import { Footer } from "@/components/ui/footer";
 
@@ -10,6 +11,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <DesktopHeader />
       <div className="flex flex-1 flex-col">
         <SignupDoneNotice />
+        <FlashNotice />
         {children}
       </div>
       <div className="safe-bottom bg-paper-2">

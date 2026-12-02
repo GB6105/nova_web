@@ -25,6 +25,7 @@ async function DesktopHeaderContent() {
       <SiteHeader
         type="member"
         nickname={viewer.nickname}
+        accountHref="/mypage"
         trailing={
           <form action="/auth/signout" method="post">
             <Button type="submit" variant="ghost">
