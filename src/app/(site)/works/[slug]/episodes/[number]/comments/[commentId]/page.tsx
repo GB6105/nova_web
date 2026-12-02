@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ReplyThread } from "@/components/reply-thread";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { SignInPrompt } from "@/components/signin-prompt";
 import { MobileTopBar } from "@/components/site-chrome";
 import { canReadComments } from "@/lib/comments";
@@ -25,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function RepliesPage({ params }: PageProps<"/works/[slug]/episodes/[number]/comments/[commentId]">) {
   return (
-    <Suspense fallback={<div className="page-x pt-(--space-lg)" aria-hidden="true"><div className="mx-auto h-[calc(var(--size-control)*4)] max-w-read animate-pulse rounded-lg bg-paper-2" /></div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Replies params={params} />
     </Suspense>
   );

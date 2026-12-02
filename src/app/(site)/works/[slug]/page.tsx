@@ -5,10 +5,12 @@ import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import { ShareButton } from "@/components/share-button";
 import { buttonClassName } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { EpisodeRow } from "@/components/ui/episode-row";
 import { Icon } from "@/components/ui/icon";
 import { IconLink } from "@/components/ui/icon-button";
 import { SectionHeader } from "@/components/ui/section-header";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { Tag } from "@/components/ui/tag";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
@@ -51,7 +53,7 @@ export async function generateMetadata({ params }: PageProps<"/works/[slug]">): 
 export default function WorkPage({ params, searchParams }: PageProps<"/works/[slug]">) {
   return (
     <main>
-      <Suspense fallback={<div className="h-95 animate-pulse bg-paper-3" aria-hidden="true" />}>
+      <Suspense fallback={<PageSkeleton />}>
         <WorkDetail params={params} searchParams={searchParams} />
       </Suspense>
     </main>
@@ -237,7 +239,7 @@ async function WorkDetail({
             }
           />
           {episodes.length === 0 ? (
-            <p className="nova-body py-(--space-md) text-ink-2">아직 공개된 회차가 없어요.</p>
+            <EmptyState title="아직 공개된 회차가 없어요" description="첫 회차가 올라오면 여기에서 읽을 수 있어요." />
           ) : (
             <>
               <ol>

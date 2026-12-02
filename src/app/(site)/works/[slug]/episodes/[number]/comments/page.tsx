@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import { CommentCard } from "@/components/comment-card";
 import { CommentSortSelect } from "@/components/comment-sort-select";
 import { CommentWrite } from "@/components/comment-write";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { SignInPrompt } from "@/components/signin-prompt";
 import { MobileTopBar } from "@/components/site-chrome";
 import Link from "next/link";
 import { buttonClassName } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { canReadComments, commentListQuery, COMMENT_COUNT_MAX, COMMENT_PAGE_SIZE, parseCommentCount, parseSort } from "@/lib/comments";
 import { countVisibleComments, loadTopComments } from "@/lib/comment-data";
 import { loadEpisodeContext } from "@/lib/episode-context";
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/works/[slug]/epis
 
 export default function CommentsPage({ params, searchParams }: PageProps<"/works/[slug]/episodes/[number]/comments">) {
   return (
-    <Suspense fallback={<div className="page-x pt-(--space-lg)" aria-hidden="true"><div className="mx-auto h-[calc(var(--size-control)*4)] max-w-read animate-pulse rounded-lg bg-paper-2" /></div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Comments params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -77,7 +79,7 @@ async function Comments({
                 <CommentSortSelect value={sort} />
               </div>
               {rows.length === 0 ? (
-                <p className="nova-body py-(--space-lg) text-center text-ink-2">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>
+                <EmptyState title="아직 댓글이 없어요" description="이번 화의 첫 감상을 남겨 주세요." />
               ) : (
                 <div className="flex flex-col gap-(--space-md)">
                   {rows.map((comment) => (
