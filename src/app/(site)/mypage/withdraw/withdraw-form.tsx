@@ -42,7 +42,6 @@ export function WithdrawForm() {
     if (outcome.kind === "error") {
       busy.current = false;
       setSubmitting(false);
-      setConfirming(false);
       setError(outcome.message);
       return;
     }
@@ -64,8 +63,8 @@ export function WithdrawForm() {
         <p>지금 닉네임은 다른 사람이 다시 쓸 수 없어요.</p>
       </div>
       <Checkbox label="안내를 모두 확인했어요" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-      {error && (
-        <div role="alert">
+      {error && !confirming && (
+        <div>
           <Notice>{error}</Notice>
         </div>
       )}
@@ -82,6 +81,8 @@ export function WithdrawForm() {
       {confirming && (
         <Dialog
           open
+          pending={submitting}
+          error={error}
           onClose={() => {
             if (!submitting) setConfirming(false);
           }}

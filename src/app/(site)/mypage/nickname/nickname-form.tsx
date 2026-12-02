@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
 import { encodeFlash, FLASH_KEY } from "@/lib/flash";
-import { formatLongDate, nicknameChangeErrorMessage } from "@/lib/mypage";
+import { formatChangeTime, nicknameChangeErrorMessage } from "@/lib/mypage";
 import { NICKNAME_MESSAGE, NICKNAME_PATTERN, type NicknameCheck, type NicknameCode } from "@/lib/signup";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,9 +20,10 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
   const [remote, setRemote] = useState<{ value: string; result: NicknameCode | "error" } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [serverLocked, setServerLocked] = useState(false);
   const submittingRef = useRef(false);
 
-  const locked = nextChangeAt !== null;
+  const locked = nextChangeAt !== null || serverLocked;
   const typed = value.trim();
   const same = typed.toLowerCase() === current.toLowerCase();
   const formatOk = NICKNAME_PATTERN.test(typed);
@@ -69,6 +70,10 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
       setSubmitting(false);
       // 서버가 거부한 사유(사용 중·7일 제한)를 안내한다. 닉네임이 겹친 경우 입력 옆 안내도 맞춘다.
       if (e.message.includes("nickname not available")) setRemote({ value: typed, result: "taken" });
+      if (e.message.includes("once a week")) {
+        setServerLocked(true);
+        router.refresh();
+      }
       setError(nicknameChangeErrorMessage(e.message));
       return;
     }
@@ -83,9 +88,9 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-(--space-lg)" noValidate>
-      {locked && (
+      {nextChangeAt && (
         <div role="status">
-          <Notice>닉네임은 일주일에 한 번 바꿀 수 있어요. {formatLongDate(new Date(nextChangeAt))} 이후에 바꿀 수 있어요.</Notice>
+          <Notice>닉네임은 일주일에 한 번 바꿀 수 있어요. {formatChangeTime(new Date(nextChangeAt))} (한국 시간) 이후에 바꿀 수 있어요.</Notice>
         </div>
       )}
       <TextField

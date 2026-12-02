@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { Notice } from "@/components/ui/notice";
 import { FLASH_KEY, readFlash } from "@/lib/flash";
@@ -25,6 +25,7 @@ function FlashInner() {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const paused = hovered || focused;
+  const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     // StrictMode에서 effect가 두 번 돌아도 플래그를 한 번만 쓰도록, 읽기와 지우기를 타이머 콜백 안에서 한다.
@@ -60,7 +61,12 @@ function FlashInner() {
             className="pointer-events-auto mx-auto max-w-page rounded-md shadow-dialog"
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
-            onFocus={() => setFocused(true)}
+            onFocus={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                previousFocus.current = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+              }
+              setFocused(true);
+            }}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
             }}
@@ -71,6 +77,13 @@ function FlashInner() {
                   icon="close"
                   label="닫기"
                   onClick={() => {
+                    const target = previousFocus.current?.isConnected ? previousFocus.current : document.querySelector<HTMLElement>("main");
+                    if (target) {
+                      const temporary = !target.hasAttribute("tabindex") && target.tagName === "MAIN";
+                      if (temporary) target.setAttribute("tabindex", "-1");
+                      target.focus({ preventScroll: true });
+                      if (temporary) target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
+                    }
                     setShown(null);
                     setHovered(false);
                     setFocused(false);

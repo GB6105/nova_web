@@ -27,6 +27,7 @@ export async function withdrawAccount(): Promise<WithdrawOutcome> {
         "Content-Type": "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     status = res.status;
     const body = (await res.json().catch(() => null)) as { error?: string } | null;

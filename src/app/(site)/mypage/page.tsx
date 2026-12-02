@@ -29,7 +29,7 @@ export default function MypagePage() {
   );
 }
 
-const SECTION_LABEL = "nova-label hidden text-ink-2 lg:block";
+const SECTION_LABEL = "nova-item hidden text-ink lg:block";
 
 async function Mypage() {
   const me = await loadMypageViewer();
@@ -40,7 +40,7 @@ async function Mypage() {
       {/* 프로필: 서비스 닉네임과 가입 시기만 보인다(카카오 이름·이메일·사진은 쓰지 않는다) */}
       <section
         aria-label="프로필"
-        className="flex flex-col gap-(--space-2xs) lg:h-fit lg:w-80 lg:shrink-0 lg:rounded-lg lg:border lg:border-rule lg:bg-paper-2 lg:p-(--space-xl)"
+        className="flex flex-col gap-(--space-2xs) lg:gap-(--space-lg) lg:h-fit lg:w-80 lg:shrink-0 lg:rounded-lg lg:border lg:border-rule lg:bg-paper lg:p-(--space-xl)"
       >
         <p className="nova-title truncate text-ink">{me.nickname}</p>
         <p className="nova-meta text-ink-2">카카오로 가입, {formatYearMonth(me.joinedAt)}</p>
