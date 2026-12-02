@@ -8,7 +8,7 @@ test("작품·회차·댓글 주소를 해석한다", () => {
   assert.deepEqual(parseWorkRoute("/works/abc/episodes/3/comments"), { slug: "abc", number: 3, invalid: false });
   assert.deepEqual(
     parseWorkRoute("/works/abc/episodes/3/comments/0b0a0d3e-1111-4222-8333-444455556666"),
-    { slug: "abc", number: 3, invalid: false },
+    { slug: "abc", number: 3, invalid: false, commentId: "0b0a0d3e-1111-4222-8333-444455556666" },
   );
   assert.deepEqual(parseWorkRoute("/works/%ED%95%9C/episodes/1"), { slug: "한", number: 1, invalid: false });
 });

@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { parseWorkRoute, type WorkRoute } from "../work-route";
 import type { Database } from "./database.types";
@@ -8,7 +8,7 @@ import type { Database } from "./database.types";
 // 쉘이 나간 뒤에 실행돼 상태가 200이 되므로, 404 상태는 프록시에서만 줄 수 있다(Next.js 문서: file-conventions/loading의 Status codes).
 // 쿠키를 쓰지 않는 익명 클라이언트로 공개 조건(공개 시각 지남, 성인 회차 아님)에 맞는 행이 있는지만 본다.
 // 조회가 실패하면 없다고 단정하지 않고 그대로 통과시켜 페이지가 판단한다.
-async function isMissingWorkRoute(route: WorkRoute): Promise<boolean> {
+async function isMissingWorkRoute(route: WorkRoute, session: SupabaseClient<Database>): Promise<boolean> {
   if (route.invalid) return true;
   const anon = createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -21,14 +21,26 @@ async function isMissingWorkRoute(route: WorkRoute): Promise<boolean> {
   }
   const { data, error } = await anon
     .from("works")
-    .select("id, episodes!inner(number)")
+    .select("id, episodes!inner(id,number,is_prologue)")
     .eq("slug", route.slug)
     .eq("episodes.number", route.number)
     .not("episodes.publish_at", "is", null)
     .lte("episodes.publish_at", new Date().toISOString())
     .eq("episodes.is_adult", false)
     .maybeSingle();
-  return !error && data === null;
+  if (error) return false;
+  if (!data) return true;
+  if (route.commentId) {
+    const episode = data.episodes[0];
+    // Preserve the login/onboarding gate for locked discussions. Only users who can read
+    // the thread get an existence check; select identifiers, never comment bodies.
+    const canRead = episode.is_prologue || (await session.rpc("is_member")).data === true;
+    if (canRead) {
+      const comment = await session.from("comment_feed").select("id").eq("id", route.commentId).eq("episode_id", episode.id).is("parent_id", null).maybeSingle();
+      return !comment.error && comment.data === null;
+    }
+  }
+  return false;
 }
 
 // 요청마다 만료된 액세스 토큰을 갱신해 Server Component와 브라우저 쿠키를 맞춘다.
@@ -61,7 +73,7 @@ export async function updateSession(request: NextRequest) {
   await supabase.auth.getClaims();
 
   const route = parseWorkRoute(request.nextUrl.pathname);
-  if (route && (await isMissingWorkRoute(route))) {
+  if (route && (await isMissingWorkRoute(route, supabase))) {
     // 어느 라우트와도 맞지 않는 주소로 다시 쓰면 루트 not-found가 404 상태로 그려진다. 갱신된 쿠키는 그대로 싣는다.
     const missing = NextResponse.rewrite(new URL("/not-found-rewrite", request.url));
     response.cookies.getAll().forEach((cookie) => missing.cookies.set(cookie));
