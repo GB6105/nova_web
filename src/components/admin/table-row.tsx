@@ -20,11 +20,11 @@ export function TableRow({ type = "row", cells, action }: TableRowProps) {
       )}
     >
       {cells.map((cell, i) => (
-        <div key={i} role={header ? "columnheader" : "cell"} className="min-w-0 flex-1 truncate">
+        <div key={i} role={header ? "columnheader" : "cell"} title={cell} className="min-w-0 flex-1 truncate">
           {cell}
         </div>
       ))}
-      <div role={header ? "columnheader" : "cell"} className="nova-label shrink-0 text-accent">
+      <div role={header ? "columnheader" : "cell"} className="nova-label w-22 shrink-0 text-right text-accent">
         {action}
       </div>
     </div>

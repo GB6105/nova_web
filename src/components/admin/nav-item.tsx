@@ -15,7 +15,7 @@ export function NavItem({ href, active = false, children }: NavItemProps) {
       href={href}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex h-10 items-center rounded-sm px-(--space-sm) nova-label focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        "flex min-h-11 items-center lg:min-h-10 rounded-sm px-(--space-sm) nova-label focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         active ? "bg-paper-3 text-ink" : "text-ink-2",
       )}
     >
