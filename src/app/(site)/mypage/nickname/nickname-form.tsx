@@ -30,7 +30,7 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
   const formatOk = NICKNAME_PATTERN.test(typed);
 
   // 입력이 멈춘 뒤에 안내한다(한 글자째·한글 조합 중에 오류가 깜빡이지 않게). 형식은 화면에서 바로 판정한다.
-  const check: NicknameCheck = !typed || same
+  const check: NicknameCheck = !typed || same || locked
     ? { status: "idle" }
     : remote?.value !== typed
       ? { status: "checking" }
@@ -80,7 +80,8 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
         setServerLocked(true);
         router.refresh();
       }
-      setError(nicknameChangeErrorMessage(e.message));
+      // 7일 제한은 위 잠금 안내가 같은 내용을 알리므로 입력 도움말에는 다시 쓰지 않는다(같은 문구가 두 번 읽히지 않게).
+      if (!e.message.includes("once a week")) setError(nicknameChangeErrorMessage(e.message));
       return;
     }
     try {

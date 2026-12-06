@@ -60,8 +60,8 @@ async function Mypage() {
           <h2 id="mypage-policy" className={SECTION_LABEL}>
             약관
           </h2>
-          <ListRow label="이용약관" href="/terms" />
-          <ListRow label="개인정보처리방침" href="/privacy" />
+          <ListRow label="이용약관" href="/terms?from=mypage" />
+          <ListRow label="개인정보처리방침" href="/privacy?from=mypage" />
           {/* 로그아웃은 기존 /auth/signout 라우트를 그대로 쓴다 */}
           <form action="/auth/signout" method="post" className="lg:hidden">
             <button

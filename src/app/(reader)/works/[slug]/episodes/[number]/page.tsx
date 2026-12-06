@@ -137,8 +137,8 @@ async function EpisodeReader({ params }: { params: Params }) {
     </h1>
   );
 
-  // 회원인데 본문 행이 없으면 권한 문제가 아니라 본문이 아직 등록되지 않은 것이다(게이트를 보이면 가입 화면만 반복된다).
-  if (!bodyRow && isMember) {
+  // 회원이거나 프롤로그인데 본문 행이 없으면 권한 문제가 아니라 본문이 아직 등록되지 않은 것이다(게이트를 보이면 가입 화면만 반복된다).
+  if (!bodyRow && (isMember || current.is_prologue)) {
     return (
       <>
         {top}

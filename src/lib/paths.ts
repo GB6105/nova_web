@@ -10,6 +10,13 @@ export function episodePath(slug: string, number: number) {
   return `${workPath(slug)}/episodes/${number}`;
 }
 
+// 약관·처리방침의 뒤로 가기 대상. 쿼리 값은 허용 목록의 키로만 쓰고 그대로 이동하지 않는다(열린 리다이렉트 방지).
+const POLICY_BACK: Record<string, string> = { mypage: "/mypage" };
+
+export function policyBackHref(from: string | null | undefined): string {
+  return from && Object.hasOwn(POLICY_BACK, from) ? POLICY_BACK[from] : "/";
+}
+
 export function onboardingPath(next: string) {
   return `/onboarding?next=${encodeURIComponent(next)}`;
 }
