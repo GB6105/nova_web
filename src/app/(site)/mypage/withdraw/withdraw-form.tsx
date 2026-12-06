@@ -73,7 +73,10 @@ export function WithdrawForm() {
         variant="secondary"
         disabled={!checked}
         aria-haspopup="dialog"
-        onClick={() => setConfirming(true)}
+        onClick={() => {
+          setError(null);
+          setConfirming(true);
+        }}
         className="w-full"
       >
         탈퇴하기

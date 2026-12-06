@@ -39,8 +39,15 @@ export function Dialog({ open, onClose, title, body, cancel = "취소", confirm 
       onCancel={(event) => {
         if (pending) event.preventDefault();
       }}
+      // Chrome은 사용자 조작 없이 반복되는 두 번째 Esc의 cancel을 취소할 수 없게 보낸다. keydown에서 먼저 막는다.
+      onKeyDown={(event) => {
+        if (pending && event.key === "Escape") event.preventDefault();
+      }}
       onClose={() => {
-        if (open) onClose();
+        if (!open) return;
+        // 그래도 요청 중에 닫혔다면 창을 다시 열어 부모 상태(열림)와 맞춘다.
+        if (pending) ref.current?.showModal();
+        else onClose();
       }}
       aria-labelledby={titleId}
       aria-describedby={bodyId}

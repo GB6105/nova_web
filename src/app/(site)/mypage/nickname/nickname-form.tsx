@@ -22,6 +22,7 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
   const [submitting, setSubmitting] = useState(false);
   const [serverLocked, setServerLocked] = useState(false);
   const submittingRef = useRef(false);
+  const lockNoticeRef = useRef<HTMLDivElement>(null);
 
   const locked = nextChangeAt !== null || serverLocked;
   const typed = value.trim();
@@ -36,6 +37,11 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
       : remote.result === "error"
         ? { status: "error" }
         : { status: "done", code: remote.result };
+
+  // 서버가 7일 제한으로 거부하면 입력과 버튼이 잠기며 포커스를 잃으므로 잠금 안내로 옮긴다.
+  useEffect(() => {
+    if (serverLocked) lockNoticeRef.current?.focus();
+  }, [serverLocked]);
 
   useEffect(() => {
     if (!typed || same || locked) return;
@@ -88,9 +94,12 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-(--space-lg)" noValidate>
-      {nextChangeAt && (
-        <div role="status">
-          <Notice>닉네임은 일주일에 한 번 바꿀 수 있어요. {formatChangeTime(new Date(nextChangeAt))} (한국 시간) 이후에 바꿀 수 있어요.</Notice>
+      {locked && (
+        <div ref={lockNoticeRef} role="status" tabIndex={-1} className="outline-none">
+          <Notice>
+            닉네임은 일주일에 한 번 바꿀 수 있어요.
+            {nextChangeAt && ` ${formatChangeTime(new Date(nextChangeAt))} (한국 시간) 이후에 바꿀 수 있어요.`}
+          </Notice>
         </div>
       )}
       <TextField
