@@ -18,7 +18,7 @@ type SearchParams = PageProps<"/auth/error">["searchParams"];
 export default function AuthErrorPage({ searchParams }: PageProps<"/auth/error">) {
   return (
     <>
-      <MobileTopBar type="back" title="로그인 오류" backHref="/" />
+      <MobileTopBar type="back" title="로그인 오류" titleAs="p" backHref="/" />
       <main className="page-x mx-auto flex w-full max-w-read flex-1 flex-col pt-(--space-lg) lg:justify-center lg:pt-0">
         <Suspense fallback={null}>
           <ErrorDetail searchParams={searchParams} />

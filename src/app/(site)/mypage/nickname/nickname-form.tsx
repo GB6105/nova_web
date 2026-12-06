@@ -80,7 +80,8 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
         setServerLocked(true);
         router.refresh();
       }
-      setError(nicknameChangeErrorMessage(e.message));
+      // 7일 제한은 위 잠금 안내가 같은 내용을 알리므로 입력 도움말에는 다시 쓰지 않는다(같은 문구가 두 번 읽히지 않게).
+      if (!e.message.includes("once a week")) setError(nicknameChangeErrorMessage(e.message));
       return;
     }
     try {

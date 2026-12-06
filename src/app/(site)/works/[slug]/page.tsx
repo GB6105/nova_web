@@ -81,8 +81,11 @@ async function WorkDetail({
 
   const supabase = await createClient();
   const viewerP = getViewer();
-  const authorP = supabase.from("author_profile").select("pen_name").maybeSingle();
   const userIdP = getUserId();
+  // notFound·조회 오류로 아래에서 먼저 끝나도 이미 시작한 이 조회의 거부가 처리되지 않은 채 남지 않게 한다(나중에 await하면 그대로 거부된다).
+  viewerP.catch(() => {});
+  userIdP.catch(() => {});
+  const authorP = supabase.from("author_profile").select("pen_name").maybeSingle();
   const { data: work, error } = await supabase
     .from("works")
     .select("id, slug, title, synopsis, genres, status, cover_path")

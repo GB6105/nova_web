@@ -102,6 +102,8 @@ export async function loadHomeData(): Promise<HomeData> {
   const supabase = await createClient();
   // 작품·작가 조회는 바로 시작하고, 읽은 기록은 로그인 확인(claims)이 끝나면 프로필 조회와 나란히 보낸다.
   const worksP = loadWorks(supabase);
+  // 아래에서 먼저 기다리는 일이 실패해도 이 조회의 거부가 처리되지 않은 채 남지 않게 한다(나중에 await하면 그대로 거부된다).
+  worksP.catch(() => {});
   const authorP = supabase.from("author_profile").select("pen_name, bio").maybeSingle();
   const userId = await getUserId();
   const viewerP = getViewer();
