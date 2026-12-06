@@ -17,9 +17,11 @@ type DialogProps = {
   confirm?: string;
   onCancel?: () => void;
   onConfirm?: () => void;
+  pending?: boolean;
+  error?: string | null;
 };
 
-export function Dialog({ open, onClose, title, body, cancel = "취소", confirm = "확인", onCancel, onConfirm }: DialogProps) {
+export function Dialog({ open, onClose, title, body, cancel = "취소", confirm = "확인", onCancel, onConfirm, pending = false, error }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const bodyId = useId();
@@ -34,11 +36,22 @@ export function Dialog({ open, onClose, title, body, cancel = "취소", confirm 
   return (
     <dialog
       ref={ref}
+      onCancel={(event) => {
+        if (pending) event.preventDefault();
+      }}
+      // Chrome은 사용자 조작 없이 반복되는 두 번째 Esc의 cancel을 취소할 수 없게 보낸다. keydown에서 먼저 막는다.
+      onKeyDown={(event) => {
+        if (pending && event.key === "Escape") event.preventDefault();
+      }}
       onClose={() => {
-        if (open) onClose();
+        if (!open) return;
+        // 그래도 요청 중에 닫혔다면 창을 다시 열어 부모 상태(열림)와 맞춘다.
+        if (pending) ref.current?.showModal();
+        else onClose();
       }}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
+      aria-busy={pending || undefined}
       className="m-auto w-[calc(100%-2*var(--space-md))] max-w-78 flex-col gap-(--space-sm) rounded-lg bg-paper px-(--space-xl) pt-(--space-xl) pb-(--space-lg) text-ink shadow-dialog backdrop:bg-scrim/60 open:flex"
     >
       <h2 id={titleId} className="nova-title">
@@ -47,11 +60,12 @@ export function Dialog({ open, onClose, title, body, cancel = "취소", confirm 
       <p id={bodyId} className="nova-body text-ink-2">
         {body}
       </p>
+      <p role="alert" className="nova-meta text-danger empty:hidden">{error}</p>
       <div className="flex justify-end gap-(--space-xs) pt-(--space-xs)">
-        <Button variant="ghost" onClick={onCancel ?? onClose}>
+        <Button variant="ghost" aria-disabled={pending || undefined} onClick={() => { if (!pending) (onCancel ?? onClose)(); }}>
           {cancel}
         </Button>
-        <Button variant="primary" onClick={onConfirm}>
+        <Button variant="primary" aria-disabled={pending || undefined} onClick={() => { if (!pending) onConfirm?.(); }}>
           {confirm}
         </Button>
       </div>
