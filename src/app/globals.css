@@ -42,7 +42,8 @@
   --space-2xl: 32px;
   --space-3xl: 40px;
 
-  /* 모서리 */
+  /* 모서리: Tailwind 기본 radius(xs~4xl)를 비워 토큰 4종만 남긴다(rounded-xl 등이 토큰보다 작아지는 순서 역전 방지) */
+  --radius-*: initial;
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
