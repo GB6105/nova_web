@@ -5,6 +5,7 @@ import { MypageGate } from "@/components/mypage-gate";
 import { MobileTopBar } from "@/components/site-chrome";
 import { buttonClassName } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatYearMonth } from "@/lib/format";
 import { marketingStateLabel } from "@/lib/mypage";
 import { loadMypageViewer } from "@/lib/mypage-data";
@@ -20,7 +21,7 @@ export default function MypagePage() {
           <div className="lg:mb-(--space-xl)">
             <h1 className="nova-display sr-only text-ink lg:not-sr-only">마이페이지</h1>
           </div>
-          <Suspense fallback={<div className="h-[calc(var(--size-control)*4)] animate-pulse rounded-lg bg-paper-2" aria-hidden="true" />}>
+          <Suspense fallback={<Skeleton className="h-[calc(var(--size-control)*4)] rounded-lg" />}>
             <Mypage />
           </Suspense>
         </div>

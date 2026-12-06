@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { MypageGate } from "@/components/mypage-gate";
 import { MypageShell } from "@/components/mypage-shell";
 import { loadMypageViewer } from "@/lib/mypage-data";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MailForm } from "./mail-form";
 
 export const metadata: Metadata = { title: "메일 알림" };
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "메일 알림" };
 export default function MailPage() {
   return (
     <MypageShell title="메일 알림" backHref="/mypage">
-      <Suspense fallback={<div className="h-[calc(var(--size-control)*4)] animate-pulse rounded-lg bg-paper-2" aria-hidden="true" />}>
+      <Suspense fallback={<Skeleton className="h-[calc(var(--size-control)*4)] rounded-lg" />}>
         <Content />
       </Suspense>
     </MypageShell>

@@ -4,6 +4,7 @@ import { MypageGate } from "@/components/mypage-gate";
 import { MypageShell } from "@/components/mypage-shell";
 import { loadMypageViewer } from "@/lib/mypage-data";
 import { nicknameCooldown } from "@/lib/mypage";
+import { Skeleton } from "@/components/ui/skeleton";
 import { NicknameForm } from "./nickname-form";
 
 export const metadata: Metadata = { title: "닉네임 변경" };
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "닉네임 변경" };
 export default function NicknamePage() {
   return (
     <MypageShell title="닉네임" backHref="/mypage">
-      <Suspense fallback={<div className="h-[calc(var(--size-control)*4)] animate-pulse rounded-lg bg-paper-2" aria-hidden="true" />}>
+      <Suspense fallback={<Skeleton className="h-[calc(var(--size-control)*4)] rounded-lg" />}>
         <Content />
       </Suspense>
     </MypageShell>
