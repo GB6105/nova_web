@@ -5,7 +5,7 @@ import { cx } from "@/lib/cx";
 // 부모에 role="table"을 두고 쓴다. 행동 칸 너비는 내용에 따르므로 header에도 같은 action 자리를 비워 둔다.
 type TableRowProps = {
   type?: "header" | "row";
-  cells: [string, string, string, string];
+  cells: string[];
   action?: ReactNode;
 };
 
@@ -20,11 +20,11 @@ export function TableRow({ type = "row", cells, action }: TableRowProps) {
       )}
     >
       {cells.map((cell, i) => (
-        <div key={i} role={header ? "columnheader" : "cell"} className="min-w-0 flex-1 truncate">
+        <div key={i} role={header ? "columnheader" : "cell"} title={cell} className="min-w-0 flex-1 truncate">
           {cell}
         </div>
       ))}
-      <div role={header ? "columnheader" : "cell"} className="nova-label shrink-0 text-accent">
+      <div role={header ? "columnheader" : "cell"} className="nova-label w-22 shrink-0 text-right text-accent">
         {action}
       </div>
     </div>
