@@ -12,7 +12,8 @@ import { cx } from "@/lib/cx";
 // (site)에서는 1024 이상에서 헤더가 따로 있어 모바일에서만 보이고, 헤더가 없는 화면(standalone)에서는 항상 보인다.
 export function ErrorView({ error, retry, standalone = false }: { error: unknown; retry: () => void; standalone?: boolean }) {
   useEffect(() => {
-    console.error(error);
+    const digest = typeof error === "object" && error !== null && "digest" in error ? String(error.digest) : "none";
+    console.error("error boundary digest:", digest);
   }, [error]);
 
   return (

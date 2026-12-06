@@ -7,16 +7,20 @@ import type { Database } from "./database.types";
 // 없는 작품·회차 주소를 응답이 시작되기 전에 가려낸다. Cache Components에서는 페이지 안의 notFound()가
 // 쉘이 나간 뒤에 실행돼 상태가 200이 되므로, 404 상태는 프록시에서만 줄 수 있다(Next.js 문서: file-conventions/loading의 Status codes).
 // 쿠키를 쓰지 않는 익명 클라이언트로 공개 조건(공개 시각 지남, 성인 회차 아님)에 맞는 행이 있는지만 본다.
-// 조회가 실패하면 없다고 단정하지 않고 그대로 통과시켜 페이지가 판단한다.
+// 조회가 실패하거나 느리면(1.5초 초과) 없다고 단정하지 않고 그대로 통과시켜 페이지가 판단한다.
+// prefetch 요청은 proxy.ts의 matcher가 이 확인을 거치지 않게 걸러 낸다.
+const LOOKUP_TIMEOUT_MS = 1500;
+
 async function isMissingWorkRoute(route: WorkRoute, session: SupabaseClient<Database>): Promise<boolean> {
   if (route.invalid) return true;
+  const signal = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
   const anon = createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
   if (route.number === null) {
-    const { data, error } = await anon.from("works").select("id").eq("slug", route.slug).maybeSingle();
+    const { data, error } = await anon.from("works").select("id").eq("slug", route.slug).abortSignal(signal).maybeSingle();
     return !error && data === null;
   }
   const { data, error } = await anon
@@ -27,6 +31,7 @@ async function isMissingWorkRoute(route: WorkRoute, session: SupabaseClient<Data
     .not("episodes.publish_at", "is", null)
     .lte("episodes.publish_at", new Date().toISOString())
     .eq("episodes.is_adult", false)
+    .abortSignal(signal)
     .maybeSingle();
   if (error) return false;
   if (!data) return true;
@@ -34,9 +39,10 @@ async function isMissingWorkRoute(route: WorkRoute, session: SupabaseClient<Data
     const episode = data.episodes[0];
     // Preserve the login/onboarding gate for locked discussions. Only users who can read
     // the thread get an existence check; select identifiers, never comment bodies.
-    const canRead = episode.is_prologue || (await session.rpc("is_member")).data === true;
+    // 답글 id도 존재하면 통과시킨다(페이지가 부모 스레드로 redirect한다).
+    const canRead = episode.is_prologue || (await session.rpc("is_member").abortSignal(signal)).data === true;
     if (canRead) {
-      const comment = await session.from("comment_feed").select("id").eq("id", route.commentId).eq("episode_id", episode.id).is("parent_id", null).maybeSingle();
+      const comment = await session.from("comment_feed").select("id").eq("id", route.commentId).eq("episode_id", episode.id).abortSignal(signal).maybeSingle();
       return !comment.error && comment.data === null;
     }
   }
