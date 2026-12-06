@@ -30,7 +30,7 @@ export function NicknameForm({ current, nextChangeAt }: { current: string; nextC
   const formatOk = NICKNAME_PATTERN.test(typed);
 
   // 입력이 멈춘 뒤에 안내한다(한 글자째·한글 조합 중에 오류가 깜빡이지 않게). 형식은 화면에서 바로 판정한다.
-  const check: NicknameCheck = !typed || same
+  const check: NicknameCheck = !typed || same || locked
     ? { status: "idle" }
     : remote?.value !== typed
       ? { status: "checking" }

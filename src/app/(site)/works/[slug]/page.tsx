@@ -85,7 +85,9 @@ async function WorkDetail({
   // notFound·조회 오류로 아래에서 먼저 끝나도 이미 시작한 이 조회의 거부가 처리되지 않은 채 남지 않게 한다(나중에 await하면 그대로 거부된다).
   viewerP.catch(() => {});
   userIdP.catch(() => {});
-  const authorP = supabase.from("author_profile").select("pen_name").maybeSingle();
+  // PostgREST 빌더는 then이 불릴 때 요청을 보내므로 Promise.resolve로 감싸 여기서 바로 시작한다.
+  const authorP = Promise.resolve(supabase.from("author_profile").select("pen_name").maybeSingle());
+  authorP.catch(() => {});
   const { data: work, error } = await supabase
     .from("works")
     .select("id, slug, title, synopsis, genres, status, cover_path")

@@ -52,9 +52,10 @@ export async function saveAdminForm(_previous: { error: string; success: string 
     } else throw new FormError("요청을 확인해 주세요.");
   } catch (error) {
     const message = error && typeof error === "object" && "message" in error ? String(error.message) : "";
-    // 입력 검사 오류(FormError)와 알려진 DB 오류만 정해진 문구로 보이고, 나머지는 일반 문구로 가린다. 원인은 서버 로그에만 남긴다.
-    const mapped = error instanceof FormError ? message : message.includes("last admin") ? "마지막 관리자는 해제할 수 없어요." : message.includes("already admin") ? "이미 관리자로 등록된 닉네임이에요." : message.includes("member not found") ? "해당 닉네임의 회원을 찾지 못했어요." : message.includes("duplicate key") ? "같은 주소나 회차 번호가 이미 있어요." : "저장하지 못했어요. 내용을 확인하고 다시 시도해 주세요.";
-    if (!(error instanceof FormError)) console.error("admin action failed:", error);
+    // 입력 검사 오류(FormError)와 알려진 DB 오류만 정해진 문구로 보이고, 나머지는 일반 문구로 가린다. 예상하지 못한 오류의 원인만 서버 로그에 남긴다.
+    const known = error instanceof FormError ? message : message.includes("last admin") ? "마지막 관리자는 해제할 수 없어요." : message.includes("already admin") ? "이미 관리자로 등록된 닉네임이에요." : message.includes("member not found") ? "해당 닉네임의 회원을 찾지 못했어요." : message.includes("duplicate key") ? "같은 주소나 회차 번호가 이미 있어요." : null;
+    const mapped = known ?? "저장하지 못했어요. 내용을 확인하고 다시 시도해 주세요.";
+    if (known === null) console.error("admin action failed:", error);
     return { error: mapped, success: "" };
   }
   revalidatePath("/", "layout");

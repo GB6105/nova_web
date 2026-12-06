@@ -104,7 +104,9 @@ export async function loadHomeData(): Promise<HomeData> {
   const worksP = loadWorks(supabase);
   // 아래에서 먼저 기다리는 일이 실패해도 이 조회의 거부가 처리되지 않은 채 남지 않게 한다(나중에 await하면 그대로 거부된다).
   worksP.catch(() => {});
-  const authorP = supabase.from("author_profile").select("pen_name, bio").maybeSingle();
+  // PostgREST 빌더는 then이 불릴 때 요청을 보내므로 Promise.resolve로 감싸 여기서 바로 시작한다.
+  const authorP = Promise.resolve(supabase.from("author_profile").select("pen_name, bio").maybeSingle());
+  authorP.catch(() => {});
   const userId = await getUserId();
   const viewerP = getViewer();
   const progressP = userId
