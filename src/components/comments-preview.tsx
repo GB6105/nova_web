@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CommentCard, type CommentViewer } from "@/components/comment-card";
 import { buttonClassName } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeader } from "@/components/ui/section-header";
 import type { FeedRow } from "@/lib/comments";
 
@@ -34,14 +35,17 @@ export function CommentsPreview({
           afterRemoveFocusId="comments-preview-title"
         />
       ) : (
-        <div className="flex flex-col items-start gap-(--space-sm) rounded-lg bg-paper-2 p-(--space-lg)">
-          <p className="nova-body text-ink-2">아직 댓글이 없어요.</p>
-          {viewer.kind === "member" && (
-            <Link href={listHref} className={buttonClassName({ variant: "secondary" })}>
-              첫 댓글 쓰기
-            </Link>
-          )}
-        </div>
+        <EmptyState
+          title="아직 댓글이 없어요"
+          description="이번 화의 첫 감상을 남겨 주세요."
+          action={
+            viewer.kind === "member" ? (
+              <Link href={listHref} className={buttonClassName({ variant: "secondary" })}>
+                첫 댓글 쓰기
+              </Link>
+            ) : undefined
+          }
+        />
       )}
     </section>
   );
