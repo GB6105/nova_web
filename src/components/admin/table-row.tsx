@@ -5,7 +5,7 @@ import { cx } from "@/lib/cx";
 // 부모에 role="table"을 두고 쓴다. 행동 칸 너비는 내용에 따르므로 header에도 같은 action 자리를 비워 둔다.
 type TableRowProps = {
   type?: "header" | "row";
-  cells: [string, string, string, string];
+  cells: string[];
   action?: ReactNode;
 };
 

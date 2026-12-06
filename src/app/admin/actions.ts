@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
-import { publishTime, uuid } from "@/lib/admin-input";
+import { isCoverPath, publishTime, uuid } from "@/lib/admin-input";
 
 export async function saveAdminForm(_previous: { error: string; success: string }, form: FormData) {
   const { supabase, userId } = await requireAdmin();
@@ -16,7 +16,7 @@ export async function saveAdminForm(_previous: { error: string; success: string 
       if (!/^[a-z0-9-]{2,60}$/.test(slug)) throw new Error("주소는 영문 소문자·숫자·하이픈 2~60자로 입력해 주세요.");
       if (!["ongoing", "completed", "hiatus"].includes(status)) throw new Error("연재 상태를 확인해 주세요.");
       const row = { title: required("title"), slug, status, logline: value("logline"), synopsis: value("synopsis"), genres: value("genres").split(",").map(s => s.trim()).filter(Boolean).slice(0, 20), cover_path: value("cover_path") || null };
-      if (row.cover_path && !/^[a-zA-Z0-9/_-]+\.(png|jpe?g|webp)$/.test(row.cover_path)) throw new Error("표지를 다시 올려 주세요.");
+      if (row.cover_path && !isCoverPath(row.cover_path)) throw new Error("표지를 다시 올려 주세요.");
       const result = value("id") ? await supabase.from("works").update(row).eq("id", uuid(value("id"))).select("id").single() : await supabase.from("works").insert(row).select("id").single();
       if (result.error) throw result.error;
       if (!value("id")) destination = `/admin/works/${result.data.id}`;

@@ -10,7 +10,7 @@ import { TextField } from "@/components/ui/text-field";
 import { buttonClassName } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 
-type Row = { key: string; cells: [string, string, string, string]; action?: ReactNode };
+type Row = { key: string; cells: string[]; action?: ReactNode };
 const text = (value: unknown) => String(value ?? "—");
 const detail = (section: string, id: string | number | null, label = "보기") => <Link href={`/admin/${section}/${id}`} className="flex min-h-11 items-center justify-end">{label}</Link>;
 const statuses: Record<string, string> = { ongoing: "연재 중", completed: "완결", hiatus: "휴재" };
@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const awaitTime = requestTime();
   const page = pageNumber(search.page), start = (page - 1) * 50;
   const work = typeof search.work === "string" && /^[\da-f-]{36}$/i.test(search.work) ? search.work : undefined;
-  let title = "", description = "", headers: [string, string, string, string] = ["", "", "", ""], rows: Row[] = [], count = 0;
+  let title = "", description = "", headers: string[] = [], rows: Row[] = [], count = 0;
   let action: ReactNode, extra: ReactNode;
   if (section === "works") {
     title = "작품"; description = "연재 중인 작품과 공개 상태를 관리해요."; headers = ["작품", "상태", "공개 회차", "최근 공개"];
@@ -61,13 +61,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     rows = result.data.map(r => ({ key: text(r.id), cells: [`${r.episode_number}화`, r.nickname ?? "탈퇴한 회원", text(r.body), `${r.open_report_count} / ${r.state === "hidden" ? "가림" : r.state === "deleted" ? "삭제" : "공개"}`], action: detail(section, r.id, "관리") }));
     extra = <nav aria-label="댓글 필터" className="flex gap-5 nova-label text-accent"><Link className="flex min-h-11 items-center" href="/admin/comments">전체</Link><Link className="flex min-h-11 items-center" href="/admin/comments?reported=1">미처리 신고</Link></nav>;
   } else if (section === "members") {
-    title = "회원"; description = "가입한 독자 목록이에요."; headers = ["닉네임", "가입일", "메일 알림 동의", "댓글"];
-    let query = supabase.from("admin_member_overview").select("id,nickname,created_at,marketing_email,comment_count", { count: "exact" }).order("created_at", { ascending: false }).order("id");
+    title = "회원"; description = "가입한 독자 목록이에요."; headers = ["닉네임", "가입일"];
+    let query = supabase.from("admin_member_overview").select("id,nickname,created_at", { count: "exact" }).order("created_at", { ascending: false }).order("id");
     const nickname = typeof search.nickname === "string" ? search.nickname.trim().slice(0, 12) : "";
     if (nickname) query = query.eq("nickname", nickname);
     const result = await query.range(start, start + 49);
     if (result.error) throw new Error("회원 목록을 불러오지 못했어요."); count = result.count ?? 0;
-    rows = result.data.map(r => ({ key: text(r.id), cells: [text(r.nickname), dateLabel(r.created_at), r.marketing_email ? "동의" : "미동의", text(r.comment_count)] }));
+    rows = result.data.map(r => ({ key: text(r.id), cells: [text(r.nickname), dateLabel(r.created_at)] }));
     extra = <form className="flex max-w-160 items-end gap-3"><TextField label="닉네임으로 찾기" name="nickname" defaultValue={nickname} maxLength={12} /><button className={buttonClassName({ variant: "secondary" })}>검색</button></form>;
   } else if (section === "mail") {
     title = "메일 이력"; description = "기록된 회차 알림 발송 이력이에요."; headers = ["보낸 시각", "종류", "회차", "대상 닉네임"];

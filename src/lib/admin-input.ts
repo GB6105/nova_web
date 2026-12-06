@@ -21,6 +21,10 @@ export function uuid(value: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new Error("대상을 확인해 주세요.");
   return value;
 }
+// 표지 업로드(edit-fields.tsx)가 만드는 경로만 허용한다. 다른 작품의 파일이나 없는 경로는 저장하지 않는다.
+export function isCoverPath(value: string) {
+  return /^uploads\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(value);
+}
 export function dateLabel(value: string | null) {
   return value ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
 }
