@@ -80,14 +80,16 @@ export async function loadHomeData(): Promise<HomeData> {
 
   const [works, authorRes, viewer, progressRes] = await Promise.all([worksP, authorP, viewerP, progressP]);
   if (authorRes.error) throw authorRes.error;
-  if (progressRes?.error) throw progressRes.error;
+  // 읽은 기록을 못 읽어도 홈은 보여 준다. 이어 읽기만 빼고 원인은 서버 로그에 남긴다.
+  if (progressRes?.error) console.error("home progress query failed:", progressRes.error);
+  const progressRows = progressRes && !progressRes.error ? progressRes.data : null;
 
   let latestResume: HomeData["latestResume"] = null;
   let featuredResume: ResumeTarget | null = null;
-  if (viewer.nickname !== null && progressRes) {
+  if (viewer.nickname !== null && progressRows) {
     // 최근순이므로 공개 목록에 있는 첫 행이 가장 최근에 읽은 작품이다.
     const worksById = new Map(works.map((w) => [w.id, w]));
-    const rows = progressRes.data.filter((r) => r.work_id !== null && worksById.has(r.work_id));
+    const rows = progressRows.filter((r) => r.work_id !== null && worksById.has(r.work_id));
     const resolve = async (workId: string) => {
       const row = rows.find((r) => r.work_id === workId);
       if (!row) return null;

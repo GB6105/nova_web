@@ -7,7 +7,6 @@ import {
   coverUrl,
   episodeAccess,
   episodeListQuery,
-  latestProgress,
   nextEpisode,
   parseCount,
   parseOrder,
@@ -40,14 +39,7 @@ test("회차 access: 읽음 > 프롤로그 free > 나머지 member", () => {
   assert.equal(episodeAccess({ id: "r", is_prologue: true }, read), "read");
 });
 
-test("가장 최근 읽은 기록: 허용된 회차만 본다", () => {
-  const rows = [
-    { episode_id: "a", progress: 0.2, updated_at: "2026-11-01T00:00:00Z" },
-    { episode_id: "b", progress: 0.5, updated_at: "2026-11-03T00:00:00Z" },
-    { episode_id: "x", progress: 1, updated_at: "2026-11-09T00:00:00Z" },
-  ];
-  assert.equal(latestProgress(rows, new Set(["a", "b"]))?.episode_id, "b");
-  assert.equal(latestProgress(rows, new Set()), undefined);
+test("진행률 퍼센트: 반올림하고 0~100으로 자른다", () => {
   assert.equal(progressPercent(0.456), 46);
   assert.equal(progressPercent(2), 100);
   assert.equal(progressPercent(Number.NaN), 0);

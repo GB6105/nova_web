@@ -41,18 +41,6 @@ export function episodeAccess(
   return episode.is_prologue ? "free" : "member";
 }
 
-type ProgressRow = { episode_id: string; progress: number; updated_at: string };
-
-// 가장 최근에 읽은 기록. allowed에 없는 회차(비공개 등)의 기록은 건너뛴다.
-export function latestProgress(rows: ProgressRow[], allowed: ReadonlySet<string>): ProgressRow | undefined {
-  let best: ProgressRow | undefined;
-  for (const row of rows) {
-    if (!allowed.has(row.episode_id)) continue;
-    if (!best || row.updated_at > best.updated_at) best = row;
-  }
-  return best;
-}
-
 export function completedIds(rows: ReadonlyArray<{ episode_id: string; progress: number }>): Set<string> {
   return new Set(rows.filter((r) => r.progress >= COMPLETE_PROGRESS).map((r) => r.episode_id));
 }
