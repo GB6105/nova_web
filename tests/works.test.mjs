@@ -9,7 +9,6 @@ import {
   episodeListQuery,
   latestProgress,
   nextEpisode,
-  orderWorks,
   parseCount,
   parseOrder,
   progressPercent,
@@ -25,26 +24,6 @@ test("표지 주소: covers 공개 버킷 경로를 만든다", () => {
   assert.equal(coverUrl(null, base), undefined);
   assert.equal(coverUrl("", base), undefined);
   assert.equal(coverUrl("x.png", undefined), undefined);
-});
-
-test("대표 작품: 공개 회차 publish_at이 최근인 작품이 앞, 회차 없는 작품은 created_at 순으로 뒤", () => {
-  const works = [
-    { id: "a", created_at: "2026-01-01" },
-    { id: "b", created_at: "2026-02-01" },
-    { id: "c", created_at: "2026-03-01" },
-    { id: "d", created_at: "2026-04-01" },
-  ];
-  const episodes = [
-    { work_id: "a", publish_at: "2026-11-10" },
-    { work_id: "a", publish_at: "2026-11-01" },
-    { work_id: "b", publish_at: "2026-11-05" },
-    { work_id: "c", publish_at: null },
-  ];
-  assert.deepEqual(
-    orderWorks(works, episodes).map((w) => w.id),
-    ["a", "b", "d", "c"],
-  );
-  assert.deepEqual(orderWorks([], []), []);
 });
 
 test("시작 회차: 프롤로그, 없으면 가장 작은 번호", () => {

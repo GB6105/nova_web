@@ -16,27 +16,6 @@ export function coverUrl(path: string | null | undefined, baseUrl: string | unde
   return `${baseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${COVER_BUCKET}/${key}`;
 }
 
-type WorkLike = { id: string; created_at: string };
-type EpisodeLike = { work_id: string; publish_at: string | null };
-
-// 공개 회차의 publish_at이 가장 최근인 작품이 앞. 공개 회차가 없는 작품은 뒤에서 created_at 최근 순.
-export function orderWorks<W extends WorkLike>(works: W[], episodes: EpisodeLike[]): W[] {
-  const latest = new Map<string, string>();
-  for (const e of episodes) {
-    if (!e.publish_at) continue;
-    const prev = latest.get(e.work_id);
-    if (!prev || e.publish_at > prev) latest.set(e.work_id, e.publish_at);
-  }
-  return [...works].sort((a, b) => {
-    const la = latest.get(a.id);
-    const lb = latest.get(b.id);
-    if (la && lb) return la < lb ? 1 : la > lb ? -1 : 0;
-    if (la) return -1;
-    if (lb) return 1;
-    return a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
-  });
-}
-
 type StartCandidate = { number: number; is_prologue: boolean };
 
 // 처음 읽기 시작할 회차: 프롤로그, 없으면 번호가 가장 작은 공개 회차.

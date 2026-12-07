@@ -1,10 +1,10 @@
 import "server-only";
 import { createClient } from "./supabase/server";
 import { getUserId, getViewer, type Viewer } from "./viewer";
-import { COMPLETE_PROGRESS, coverUrl, orderWorks, resumeTarget, workMeta, type ResumeTarget } from "./works";
+import { COMPLETE_PROGRESS, coverUrl, resumeTarget, workMeta, type ResumeTarget } from "./works";
 
-// 홈·작품 전체가 쓰는 목록 데이터. works·episodes·author_profile·reading_progress만 읽는다.
-// 회차는 작품마다 개수(count)·시작 회차·최근 공개 시각만 따로 조회한다(행 수 상한과 무관하게 동작).
+// 홈·작품 전체가 쓰는 목록 데이터. 작품 개요(work_catalog)·내 읽기 기록(my_work_progress) 뷰와 author_profile을 읽는다.
+// 회차 수·시작 회차·최근 공개 시각과 작품별 마지막 읽은 기록은 뷰가 DB에서 계산한다(공개 조건은 episode_visible).
 export type CatalogWork = {
   id: string;
   slug: string;
@@ -25,65 +25,29 @@ function nowIso() {
   return new Date().toISOString();
 }
 
-// 공개 회차가 하나도 없는 작품은 목록에서 뺀다.
+// 공개 회차가 하나도 없는 작품은 뷰에 나오지 않는다. 최근 공개 순으로 정렬된다.
+// 뷰의 열은 모두 nullable로 생성되지만 work_catalog는 작품·공개 회차 조인이라 아래 열은 항상 값이 있다.
 export async function loadWorks(supabase?: Client): Promise<CatalogWork[]> {
   const client = supabase ?? (await createClient());
-  const { data: works, error } = await client
-    .from("works")
-    .select("id, slug, title, logline, genres, cover_path, created_at");
+  const { data, error } = await client
+    .from("work_catalog")
+    .select("id, slug, title, logline, genres, cover_path, published_count, start_episode_number, start_episode_is_prologue")
+    .order("last_published_at", { ascending: false })
+    .order("created_at", { ascending: false })
+    .order("id");
   if (error) throw error;
-  const now = nowIso();
-
-  const details = await Promise.all(
-    works.map(async (w) => {
-      const [first, latest] = await Promise.all([
-        client
-          .from("episodes")
-          .select("number, is_prologue", { count: "exact" })
-          .eq("work_id", w.id)
-          .not("publish_at", "is", null)
-          .lte("publish_at", now)
-          .eq("is_adult", false)
-          .order("is_prologue", { ascending: false })
-          .order("number", { ascending: true })
-          .limit(1),
-        client
-          .from("episodes")
-          .select("publish_at")
-          .eq("work_id", w.id)
-          .not("publish_at", "is", null)
-          .lte("publish_at", now)
-          .eq("is_adult", false)
-          .order("publish_at", { ascending: false })
-          .limit(1),
-      ]);
-      if (first.error) throw first.error;
-      if (latest.error) throw latest.error;
-      return { work: w, start: first.data[0], count: first.count ?? 0, latestAt: latest.data[0]?.publish_at ?? null };
-    }),
-  );
-
-  const visible = details.filter((d) => d.start);
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const byId = new Map(visible.map((d) => [d.work.id, d]));
-  const ordered = orderWorks(
-    visible.map((d) => d.work),
-    visible.map((d) => ({ work_id: d.work.id, publish_at: d.latestAt })),
-  );
-  return ordered.map((w) => {
-    const d = byId.get(w.id)!;
-    return {
-      id: w.id,
-      slug: w.slug,
-      title: w.title,
-      logline: w.logline,
-      genres: w.genres,
-      coverUrl: coverUrl(w.cover_path, baseUrl),
-      meta: workMeta(w.genres, d.count),
-      startEpisodeNumber: d.start.number,
-      startEpisodeIsPrologue: d.start.is_prologue,
-    };
-  });
+  return data.map((w) => ({
+    id: w.id!,
+    slug: w.slug!,
+    title: w.title!,
+    logline: w.logline,
+    genres: w.genres ?? [],
+    coverUrl: coverUrl(w.cover_path, baseUrl),
+    meta: workMeta(w.genres ?? [], w.published_count ?? 0),
+    startEpisodeNumber: w.start_episode_number!,
+    startEpisodeIsPrologue: w.start_episode_is_prologue!,
+  }));
 }
 
 export type HomeData = {
@@ -94,9 +58,6 @@ export type HomeData = {
   latestResume: { work: CatalogWork; target: ResumeTarget } | null;
   featuredResume: ResumeTarget | null;
 };
-
-// 읽은 기록 조회 상한. 최근 기록부터 이만큼에서 작품별 마지막 기록을 고른다.
-const PROGRESS_LIMIT = 200;
 
 export async function loadHomeData(): Promise<HomeData> {
   const supabase = await createClient();
@@ -109,16 +70,12 @@ export async function loadHomeData(): Promise<HomeData> {
   authorP.catch(() => {});
   const userId = await getUserId();
   const viewerP = getViewer();
+  // 작품마다 마지막으로 읽은 기록 1행(회원 전용 뷰). 비회원은 권한 오류가 나므로 로그인한 경우에만 조회한다.
   const progressP = userId
     ? supabase
-        .from("reading_progress")
-        .select("episode_id, progress, updated_at, episodes!inner(work_id, number, is_prologue)")
-        .eq("user_id", userId)
-        .not("episodes.publish_at", "is", null)
-        .lte("episodes.publish_at", nowIso())
-        .eq("episodes.is_adult", false)
+        .from("my_work_progress")
+        .select("work_id, episode_id, episode_number, is_prologue, progress, updated_at")
         .order("updated_at", { ascending: false })
-        .limit(PROGRESS_LIMIT)
     : null;
 
   const [works, authorRes, viewer, progressRes] = await Promise.all([worksP, authorP, viewerP, progressP]);
@@ -128,25 +85,19 @@ export async function loadHomeData(): Promise<HomeData> {
   let latestResume: HomeData["latestResume"] = null;
   let featuredResume: ResumeTarget | null = null;
   if (viewer.nickname !== null && progressRes) {
-    const rows = progressRes.data;
+    // 최근순이므로 공개 목록에 있는 첫 행이 가장 최근에 읽은 작품이다.
     const worksById = new Map(works.map((w) => [w.id, w]));
-    // 최근순이므로 작품마다 처음 나오는 행이 마지막으로 읽은 기록이다.
-    const lastByWork = new Map<string, (typeof rows)[number]>();
-    for (const row of rows) {
-      const workId = row.episodes.work_id;
-      if (worksById.has(workId) && !lastByWork.has(workId)) lastByWork.set(workId, row);
-    }
+    const rows = progressRes.data.filter((r) => r.work_id !== null && worksById.has(r.work_id));
     const resolve = async (workId: string) => {
-      const row = lastByWork.get(workId);
+      const row = rows.find((r) => r.work_id === workId);
       if (!row) return null;
+      const number = row.episode_number!;
+      const progress = row.progress!;
       let next = null;
-      if (row.progress >= COMPLETE_PROGRESS) next = await nextPublicEpisode(supabase, workId, row.episodes.number);
-      return resumeTarget(
-        { episode_id: row.episode_id, number: row.episodes.number, is_prologue: row.episodes.is_prologue, progress: row.progress },
-        next,
-      );
+      if (progress >= COMPLETE_PROGRESS) next = await nextPublicEpisode(supabase, workId, number);
+      return resumeTarget({ episode_id: row.episode_id!, number, is_prologue: row.is_prologue!, progress }, next);
     };
-    const latestWorkId = rows.find((r) => worksById.has(r.episodes.work_id))?.episodes.work_id;
+    const latestWorkId = rows[0]?.work_id ?? undefined;
     const featuredId = works[0]?.id;
     const [latestTarget, featuredTarget] = await Promise.all([
       latestWorkId ? resolve(latestWorkId) : null,

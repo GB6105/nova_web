@@ -488,6 +488,13 @@ export type Database = {
             foreignKeyName: "episodes_work_id_fkey"
             columns: ["work_id"]
             isOneToOne: false
+            referencedRelation: "work_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
             referencedRelation: "works"
             referencedColumns: ["id"]
           },
@@ -929,6 +936,13 @@ export type Database = {
             foreignKeyName: "episodes_work_id_fkey"
             columns: ["work_id"]
             isOneToOne: false
+            referencedRelation: "work_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
             referencedRelation: "works"
             referencedColumns: ["id"]
           },
@@ -953,6 +967,13 @@ export type Database = {
             columns: ["work_id"]
             isOneToOne: false
             referencedRelation: "admin_work_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "work_catalog"
             referencedColumns: ["id"]
           },
           {
@@ -1104,6 +1125,63 @@ export type Database = {
           },
         ]
       }
+      my_work_progress: {
+        Row: {
+          episode_id: string | null
+          episode_number: number | null
+          is_prologue: boolean | null
+          progress: number | null
+          updated_at: string | null
+          work_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "admin_work_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "work_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "works"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reading_progress_episode_id_fkey"
+            columns: ["episode_id"]
+            isOneToOne: false
+            referencedRelation: "episodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_catalog: {
+        Row: {
+          cover_path: string | null
+          created_at: string | null
+          genres: string[] | null
+          id: string | null
+          last_published_at: string | null
+          logline: string | null
+          published_count: number | null
+          slug: string | null
+          start_episode_is_prologue: boolean | null
+          start_episode_number: number | null
+          status: string | null
+          title: string | null
+        }
+        Relationships: []
+      }
       work_rating_stats: {
         Row: {
           rating_avg: number | null
@@ -1116,6 +1194,13 @@ export type Database = {
             columns: ["work_id"]
             isOneToOne: false
             referencedRelation: "admin_work_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "work_catalog"
             referencedColumns: ["id"]
           },
           {
@@ -1151,6 +1236,7 @@ export type Database = {
         Args: { p_feedback: number; p_read: boolean }
         Returns: undefined
       }
+      author_text_clean: { Args: { p: string }; Returns: string }
       change_nickname: { Args: { p_new: string }; Returns: undefined }
       complete_onboarding: {
         Args: {
