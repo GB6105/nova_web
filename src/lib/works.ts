@@ -16,27 +16,6 @@ export function coverUrl(path: string | null | undefined, baseUrl: string | unde
   return `${baseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${COVER_BUCKET}/${key}`;
 }
 
-type WorkLike = { id: string; created_at: string };
-type EpisodeLike = { work_id: string; publish_at: string | null };
-
-// 공개 회차의 publish_at이 가장 최근인 작품이 앞. 공개 회차가 없는 작품은 뒤에서 created_at 최근 순.
-export function orderWorks<W extends WorkLike>(works: W[], episodes: EpisodeLike[]): W[] {
-  const latest = new Map<string, string>();
-  for (const e of episodes) {
-    if (!e.publish_at) continue;
-    const prev = latest.get(e.work_id);
-    if (!prev || e.publish_at > prev) latest.set(e.work_id, e.publish_at);
-  }
-  return [...works].sort((a, b) => {
-    const la = latest.get(a.id);
-    const lb = latest.get(b.id);
-    if (la && lb) return la < lb ? 1 : la > lb ? -1 : 0;
-    if (la) return -1;
-    if (lb) return 1;
-    return a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
-  });
-}
-
 type StartCandidate = { number: number; is_prologue: boolean };
 
 // 처음 읽기 시작할 회차: 프롤로그, 없으면 번호가 가장 작은 공개 회차.
@@ -60,18 +39,6 @@ export function episodeAccess(
 ): EpisodeAccess {
   if (readIds.has(episode.id)) return "read";
   return episode.is_prologue ? "free" : "member";
-}
-
-type ProgressRow = { episode_id: string; progress: number; updated_at: string };
-
-// 가장 최근에 읽은 기록. allowed에 없는 회차(비공개 등)의 기록은 건너뛴다.
-export function latestProgress(rows: ProgressRow[], allowed: ReadonlySet<string>): ProgressRow | undefined {
-  let best: ProgressRow | undefined;
-  for (const row of rows) {
-    if (!allowed.has(row.episode_id)) continue;
-    if (!best || row.updated_at > best.updated_at) best = row;
-  }
-  return best;
 }
 
 export function completedIds(rows: ReadonlyArray<{ episode_id: string; progress: number }>): Set<string> {
